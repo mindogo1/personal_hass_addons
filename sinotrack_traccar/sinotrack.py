@@ -124,8 +124,11 @@ def tidy(rec):
     }
 
 
-def send_to_traccar(url, pos):
-    """Send one position using Traccar's OsmAnd protocol. Returns False if there is nothing to send."""
+def send_to_traccar(url, pos, odometer=None):
+    """Send one position (odometer in metres) using Traccar's OsmAnd protocol.
+
+    Returns False if there is nothing to send.
+    """
     if not pos["valid"] or not pos["time"]:
         return False
     params = {
@@ -139,8 +142,8 @@ def send_to_traccar(url, pos):
     }
     if pos["battery_percent"] is not None:
         params["batt"] = pos["battery_percent"]
-    if pos["mileage_km"] is not None:
-        params["odometer"] = round(pos["mileage_km"] * 1000)  # metres
+    if odometer is not None:
+        params["odometer"] = odometer
     try:
         with urllib.request.urlopen(url.rstrip("/") + "/?" + urllib.parse.urlencode(params), timeout=20):
             return True

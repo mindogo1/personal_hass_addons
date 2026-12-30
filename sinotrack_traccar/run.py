@@ -1,6 +1,8 @@
 """Home Assistant app entry point: copy positions from SinoTrack to Traccar, history included."""
 import json
+import math
 import os
+import signal
 import sys
 import time
 from datetime import datetime
@@ -8,14 +10,22 @@ from datetime import datetime
 from sinotrack import LoginRefused, SinoTrack, SinoTrackError, TraccarError, send_to_traccar
 
 OPTIONS = "/data/options.json"
-STATE = "/data/state.json"
+STATE = "/data/history.json"  # renamed in 1.2.0 so that history is imported again
 LOGIN_RETRY = 300
 DAY = 86400
 LATE = 3600  # SinoTrack may add a point to its history this long after it was recorded
+PAUSE = 0.02  # between history points: Traccar logs each one, and faster floods the system log
 
 
 def fix_time(pos):
     return int(datetime.fromisoformat(pos["time"]).timestamp())
+
+
+def metres(lat1, lon1, lat2, lon2):
+    lat1, lon1, lat2, lon2 = map(math.radians, (lat1, lon1, lat2, lon2))
+    h = (math.sin((lat2 - lat1) / 2) ** 2
+         + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2)
+    return 2 * 6371000 * math.asin(math.sqrt(h))
 
 
 class Forwarder:
@@ -38,7 +48,9 @@ class Forwarder:
         """Send everything new for one device. Returns a problem to report, or None."""
         device, now = pos["device"], fix_time(pos)
         # filled: history is copied up to here. live: later fixes that were already sent.
-        dev = self.state.setdefault(device, {"filled": now - self.history_days * DAY, "live": []})
+        # track: [time, lat, lon, odometer] of the last point up to filled and of all later ones.
+        dev = self.state.setdefault(
+            device, {"filled": now - self.history_days * DAY, "live": [], "track": []})
         if now <= dev["filled"] or now in dev["live"]:
             return None
         problem = None
@@ -49,13 +61,35 @@ class Forwarder:
         except SinoTrackError as e:
             problem = f"Can't read history, will try again: {e}"  # still send the live position
         if now > dev["filled"] and now not in dev["live"]:
-            if send_to_traccar(self.url, pos):
+            if self.send(dev, pos):
                 print(f"Sent {device} position from {pos['time']}")
             else:
                 print(f"Skipped {device}: no valid fix at {pos['time']}")
             dev["live"].append(now)
         self.save()
         return problem
+
+    def send(self, dev, pos):
+        """Send one point with an odometer added up from the GPS points: SinoTrack's own jumps about."""
+        if not pos["valid"]:
+            return False
+        t, here, track = fix_time(pos), (pos["lat"], pos["lon"]), dev["track"]
+        before = [p for p in track if p[0] < t]
+        after = [p for p in track if p[0] > t]
+        # Starts at 1 because Traccar takes 0 to mean there is no odometer.
+        odometer = before[-1][3] + metres(*before[-1][1:3], *here) if before else 1
+        if after:  # a late point must not end up above the ones that follow it
+            odometer = min(odometer, after[0][3])
+        if not send_to_traccar(self.url, pos, round(odometer)):
+            return False
+        dev["track"] = before + [[t, *here, odometer]] + after
+        return True
+
+    @staticmethod
+    def prune(dev):
+        dev["live"] = [t for t in dev["live"] if t > dev["filled"]]
+        old = [p for p in dev["track"] if p[0] <= dev["filled"]]
+        dev["track"] = old[-1:] + dev["track"][len(old):]
 
     def fill(self, device, dev, now):
         first, total = "imported" not in dev, 0
@@ -70,12 +104,14 @@ class Forwarder:
                     t = fix_time(p)
                     if start <= t <= end:
                         if t not in dev["live"]:
-                            count += send_to_traccar(self.url, p)
+                            count += self.send(dev, p)
+                            time.sleep(PAUSE)
                         dev["filled"] = t
+                        self.prune(dev)
                 # Nothing more to come for this stretch, except possibly its most recent part.
                 dev["filled"] = max(dev["filled"], min(end, now - LATE))
             finally:
-                dev["live"] = [t for t in dev["live"] if t > dev["filled"]]
+                self.prune(dev)
                 self.save()
             total += count
             if count:
@@ -90,6 +126,7 @@ class Forwarder:
 
 
 def main():
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))  # stop cleanly, with progress saved
     with open(OPTIONS, encoding="utf-8") as f:
         opt = json.load(f)
     server = None if opt["server"] == "auto" else opt["server"]

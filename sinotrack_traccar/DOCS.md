@@ -21,7 +21,9 @@ Traccar. Use it when you can't point the tracker at your own Traccar server.
 
 ## Good to know
 
-- The first import can take a while. The log shows each day as it is copied.
+- The first import takes about 5 minutes for a month. The log shows each day as it is copied.
+- The odometer in Traccar is the distance between GPS points since the import started, not the
+  car's own reading. Corners between points are cut, so it is slightly low.
 - Points recorded between checks, or while this app was stopped, are filled in from
   SinoTrack's history.
 - SinoTrack decides how long it keeps tracks, so less than `history_days` may be available.
