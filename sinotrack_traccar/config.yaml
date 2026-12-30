@@ -1,0 +1,27 @@
+name: "SinoTrack to Traccar"
+slug: "sinotrack_traccar"
+version: "1.0.0"
+description: "Reads your tracker from the SinoTrack website and forwards each new position to Traccar."
+url: "https://github.com/mindogo1/personal_hass_addons/tree/main/sinotrack_traccar"
+startup: application
+boot: auto
+
+arch:
+  - amd64
+  - aarch64
+
+# The Traccar app runs on the host network, so 127.0.0.1 reaches it directly.
+host_network: true
+
+options:
+  username: null
+  password: null
+  server: "auto"
+  interval: 30
+  traccar_url: "http://127.0.0.1:5055"
+schema:
+  username: str
+  password: password
+  server: list(auto|246|242|245|217|101|218)
+  interval: int(30,3600)
+  traccar_url: url

@@ -23,6 +23,13 @@ Description: Self‑hosted code snippet server using ByteStash.
   - Persistent storage under `/config`  
   - Automated version bump workflow on GitHub Actions  
 
+### 3. SinoTrack to Traccar
+- **Description**: Forwards positions from the SinoTrack GPS platform to [Traccar](https://www.traccar.org).
+- **Repository Path**: [`/sinotrack_traccar`](./sinotrack_traccar)
+- **Features**:
+  - Works with trackers you can't point at your own server  
+  - Runs in the background with no web UI  
+
 ## Installation
 
 

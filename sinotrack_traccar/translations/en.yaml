@@ -1,0 +1,16 @@
+configuration:
+  username:
+    name: SinoTrack username
+    description: What you type on sinotrack.com, either an account name or the tracker's device ID
+  password:
+    name: SinoTrack password
+    description: The password you use on sinotrack.com
+  server:
+    name: SinoTrack server
+    description: Leave on auto, or pick the number shown in the log after a successful login
+  interval:
+    name: Check every (seconds)
+    description: How often to ask SinoTrack for a new position, from 30 to 3600
+  traccar_url:
+    name: Traccar address
+    description: Traccar's OsmAnd port. The default works when Traccar runs on this Home Assistant
