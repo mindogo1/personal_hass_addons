@@ -11,6 +11,9 @@ configuration:
   interval:
     name: Check every (seconds)
     description: How often to ask SinoTrack for a new position, from 30 to 3600
+  history_days:
+    name: Days of history to import
+    description: How far back to copy past tracks the first time the app sees a tracker. 0 imports none
   traccar_url:
     name: Traccar address
     description: Traccar's OsmAnd port. The default works when Traccar runs on this Home Assistant

@@ -47,6 +47,10 @@ class LoginRefused(SinoTrackError):
     """SinoTrack answered, and the user or password is wrong."""
 
 
+class TraccarError(SinoTrackError):
+    """Traccar is unreachable or didn't accept a position."""
+
+
 def _b64(text):
     return base64.b64encode(text.encode("utf-8")).decode("ascii")
 
@@ -142,11 +146,11 @@ def send_to_traccar(url, pos):
             return True
     except urllib.error.HTTPError as e:
         if e.code == 400:
-            raise SinoTrackError(f"Traccar doesn't know device {pos['device']}. Add it in Traccar "
+            raise TraccarError(f"Traccar doesn't know device {pos['device']}. Add it in Traccar "
                                  "with exactly that identifier.") from e
-        raise SinoTrackError(f"Traccar: {e}") from e
+        raise TraccarError(f"Traccar: {e}") from e
     except (urllib.error.URLError, OSError) as e:
-        raise SinoTrackError(f"Traccar at {url}: {e}") from e
+        raise TraccarError(f"Traccar at {url}: {e}") from e
 
 
 class SinoTrack:
@@ -205,8 +209,9 @@ class SinoTrack:
         points, page = [], 1
         while True:
             reply = self.call("Proc_GetTrack", [device, int(start), int(end), 1000000], page=page)
-            points += [tidy(r) for r in records(reply)]
-            if page >= _int(reply.get("m_nPageCount"), 1):
+            rows = records(reply)
+            points += [{**tidy(r), "device": device} for r in rows]
+            if not rows or page >= _int(reply.get("m_nPageCount"), 1):
                 return points
             page += 1
 

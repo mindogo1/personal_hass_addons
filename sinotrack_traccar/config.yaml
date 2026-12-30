@@ -1,6 +1,6 @@
 name: "SinoTrack to Traccar"
 slug: "sinotrack_traccar"
-version: "1.0.0"
+version: "1.1.0"
 description: "Reads your tracker from the SinoTrack website and forwards each new position to Traccar."
 url: "https://github.com/mindogo1/personal_hass_addons/tree/main/sinotrack_traccar"
 startup: application
@@ -18,10 +18,12 @@ options:
   password: null
   server: "auto"
   interval: 30
+  history_days: 30
   traccar_url: "http://127.0.0.1:5055"
 schema:
   username: str
   password: password
   server: list(auto|246|242|245|217|101|218)
   interval: int(30,3600)
+  history_days: int(0,180)
   traccar_url: url

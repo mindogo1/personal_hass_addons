@@ -15,12 +15,16 @@ Traccar. Use it when you can't point the tracker at your own Traccar server.
 - `server`: `auto` tries every SinoTrack server, like the website does. Once you know yours
   from the log, choose it so your password only goes to that server.
 - `interval`: seconds between checks (30 to 3600).
+- `history_days`: how far back to copy past tracks the first time the app sees a tracker
+  (0 to 180). Changing it later has no effect on a tracker that was already imported.
 - `traccar_url`: Traccar's OsmAnd port. The default suits the Traccar app on the same machine.
 
 ## Good to know
 
-- Only the latest position is read at each check, so tracks are coarser than SinoTrack's own.
-- Positions reported while this app is stopped are not filled in later.
+- The first import can take a while. The log shows each day as it is copied.
+- Points recorded between checks, or while this app was stopped, are filled in from
+  SinoTrack's history.
+- SinoTrack decides how long it keeps tracks, so less than `history_days` may be available.
 - Fixes that SinoTrack marks as invalid are skipped.
 - This uses the website's own unofficial interface, so a change to the site can break it.
 - SinoTrack devices ship with a well-known default password. Change it if you haven't.
