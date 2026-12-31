@@ -1,0 +1,18 @@
+configuration:
+  password:
+    name: Password
+    description: >-
+      For Pi-hole's web page. Leave empty to keep the one you already use. While this is set, the password can't be
+      changed on the web page.
+  dns_servers:
+    name: DNS servers
+    description: >-
+      Where Pi-hole looks up addresses it doesn't block, for example 1.1.1.1 or 192.168.0.1#5335. Leave empty to choose
+      them on the web page.
+  WILDCARDS:
+    name: Wildcard addresses
+    description: Send a name and everything below it to one device, for example *.home.example=192.168.0.10
+network:
+  80/tcp: Pi-hole web page
+  53/tcp: DNS over TCP
+  53/udp: DNS over UDP

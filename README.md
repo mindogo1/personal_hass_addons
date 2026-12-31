@@ -7,7 +7,7 @@ A collection of custom Home Assistant add-ons (now called apps) maintained by **
 | Add-on | What it does | Version updates |
 | --- | --- | --- |
 | [ByteStash](./bytestash) | Self-hosted code snippet server, using [ByteStash](https://github.com/jordan-dalby/ByteStash) | Automatic |
-| [Pi-hole (Official)](./pihole) | Network-wide ad blocking, using the official [Pi-hole](https://hub.docker.com/r/pihole/pihole) container | Automatic |
+| [Pi-hole (Official)](./pihole) | Blocks ads and trackers on every device in your home, with the official [Pi-hole](https://pi-hole.net) image | Automatic |
 | [SinoTrack to Traccar](./sinotrack_traccar) | Shows your SinoTrack GPS tracker in [Traccar](https://www.traccar.org), live and with past trips | Manual |
 | [TitleCardMaker (Web UI)](./tcm-webui) | Web interface for [TitleCardMaker](https://titlecardmaker.com/) v2 (supporters-only image) | Manual |
 | [Tracktor (Web UI)](./tracktor) | Vehicle manager, using [Tracktor](https://github.com/javedh-dev/tracktor) | Automatic |

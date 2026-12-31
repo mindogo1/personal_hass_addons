@@ -1,0 +1,73 @@
+#include <tunables/global>
+
+# Pi-hole can run its own programs, use the network and write its own data, logs and temporary files.
+# Anything not listed is denied, such as mounting disks, loading kernel modules and changing the image's programs.
+profile pihole flags=(attach_disconnected,mediate_deleted) {
+  #include <abstractions/base>
+
+  # Stop requests from Home Assistant, and Pi-hole's scripts among themselves
+  signal,
+  ptrace (read),
+  unix,
+
+  # DNS, the web page, and looking up device names and network cards
+  network inet stream,
+  network inet6 stream,
+  network inet dgram,
+  network inet6 dgram,
+  network inet raw,
+  network inet6 raw,
+  network netlink raw,
+  network unix,
+
+  # The start script gives files to Pi-hole's own user, then switches to that user
+  capability chown,
+  capability dac_override,
+  capability fowner,
+  capability fsetid,
+  capability kill,
+  capability net_bind_service,
+  capability net_raw,
+  capability setfcap,
+  capability setgid,
+  capability setpcap,
+  capability setuid,
+
+  # Programs and the files that come with the image
+  /run.sh r,
+  /{,usr/}{,s}bin/{,**} mrix,
+  /usr/local/bin/{,**} mrix,
+  /{,usr/}lib/{,**} mrix,
+  /usr/libexec/{,**} mrix,
+  /opt/pihole/{,**} mrix,
+  /etc/.pihole/{,**} mrix,
+  /usr/share/{,**} r,
+  /var/www/{,**} r,
+  /etc/{,**} r,
+  /{,pihole.docker.tag} r,
+  @{PROC}/{,**} r,
+  /sys/{,**} r,
+
+  # Preparing the start: rights for the DNS server, the network card list and the schedule
+  /usr/bin/pihole-FTL w,
+  /macvendor.db rw,
+  /{crontab.txt,sed*} rw,
+  /etc/{pihole,dnsmasq.d} w,
+  /etc/{pihole,dnsmasq.d}/ w,
+  /{etc,var/spool/cron}/crontabs/{,**} rw,
+
+  # The app's options are read-only; settings, lists and statistics are in /data/pihole
+  /data/ rw,
+  /data/options.json r,
+  /data/pihole/{,**} rwkl,
+
+  # Logs and temporary files
+  /var/log/{,**} rwkl,
+  /var/lib/logrotate/{,**} rwk,
+  /{,var/}run/{,**} rwkl,
+  /{,var/}tmp/{,**} rwkl,
+  /dev/shm/{,**} rwkl,
+  /{root,home/pihole}/{,**} rw,
+  /dev/{pts/*,tty,stdout,stderr,fd/{,**}} rw,
+  @{PROC}/@{pid}/{fd/{,**},oom_score_adj,comm} rw,
+}

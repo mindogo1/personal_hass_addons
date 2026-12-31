@@ -1,113 +1,60 @@
-#!/usr/bin/env bash
+#!/bin/bash
+# Apply the app's options, then start Pi-hole the way its official image does.
 set -euo pipefail
 
-OPT="/data/options.json"
+data=/data/pihole
+option() { jq -r "$1" /data/options.json; }
+say() { echo "[pihole-app] $*"; }
 
-# --------- helpers (pure awk, no php/jq) ----------
-get_opt_str() {
-  local key="$1"
-  [[ -f "$OPT" ]] || { echo ""; return; }
-  awk -v k="\"$key\"" '
-    BEGIN{found=0}
-    $0 ~ k {
-      # match:   "KEY" :  "value"
-      if (match($0, "\"" key "\"[[:space:]]*:[[:space:]]*\"([^\"]*)\"", m)) { print m[1]; exit }
-      found=1
-    }
-    found && /^[[:space:]]*"/ { # handle value on next line
-      if (match($0, "\"([^\"]*)\"", m)) { print m[1]; exit }
-    }
-  ' key="$key" "$OPT"
-}
-
-get_opt_array() {
-  # print each string item in array key on its own line
-  local key="$1"
-  [[ -f "$OPT" ]] || return 0
-  awk -v key="$key" '
-    BEGIN{inarr=0}
-    $0 ~ "\"" key "\"[[:space:]]*:" { inarr=1; next }
-    inarr {
-      if ($0 ~ /\]/) { inarr=0; exit }
-      while (match($0, /"([^"]*)"/, m)) {
-        print m[1]
-        $0 = substr($0, RSTART+RLENGTH)
-      }
-    }
-  ' "$OPT"
-}
-
-# --------- map options to env Pi-hole expects ----------
-export TZ="$(get_opt_str TZ || true)"
-export WEBPASSWORD="$(get_opt_str WEBPASSWORD || true)"
-export DNSMASQ_LISTENING="$(get_opt_str DNSMASQ_LISTENING || true)"
-export ServerIP="$(get_opt_str ServerIP || true)"
-export FTLCONF_LOCAL_IPV4="$(get_opt_str FTLCONF_LOCAL_IPV4 || true)"
-export PIHOLE_DNS_1="$(get_opt_str PIHOLE_DNS_1 || true)"
-export PIHOLE_DNS_2="$(get_opt_str PIHOLE_DNS_2 || true)"
-export WEBTHEME="$(get_opt_str WEBTHEME || true)"
-export CONDITIONAL_FORWARDING="$(get_opt_str CONDITIONAL_FORWARDING || true)"
-export CONDITIONAL_FORWARDING_IP="$(get_opt_str CONDITIONAL_FORWARDING_IP || true)"
-export CONDITIONAL_FORWARDING_DOMAIN="$(get_opt_str CONDITIONAL_FORWARDING_DOMAIN || true)"
-export CONDITIONAL_FORWARDING_REVERSE="$(get_opt_str CONDITIONAL_FORWARDING_REVERSE || true)"
-
-# --------- persistence layout ----------
-DATA_BASE="/data/pihole"
-ETC_PIHOLE="${DATA_BASE}/etc-pihole"
-ETC_DNSMASQ="${DATA_BASE}/etc-dnsmasq.d"
-mkdir -p "${ETC_PIHOLE}" "${ETC_DNSMASQ}"
-
-if [[ -d /etc/pihole && ! -L /etc/pihole ]]; then
-  shopt -s nullglob dotglob
-  [[ -n "$(ls -A /etc/pihole)" ]] && cp -a /etc/pihole/. "${ETC_PIHOLE}/" || true
-  rm -rf /etc/pihole
-fi
-ln -sfn "${ETC_PIHOLE}" /etc/pihole
-
-if [[ -d /etc/dnsmasq.d && ! -L /etc/dnsmasq.d ]]; then
-  shopt -s nullglob dotglob
-  [[ -n "$(ls -A /etc/dnsmasq.d)" ]] && cp -a /etc/dnsmasq.d/. "${ETC_DNSMASQ}/" || true
-  rm -rf /etc/dnsmasq.d
-fi
-ln -sfn "${ETC_DNSMASQ}" /etc/dnsmasq.d
-
-# --------- build wildcards file from config ----------
-WILDCARD_FILE="${ETC_DNSMASQ}/99-wildcards.conf"
-: > "$WILDCARD_FILE"
-
-wild_count=0
-while IFS= read -r item; do
-  # Accept: "*.domain=IP" | ".domain=IP" | "domain=IP"
-  domain="${item%%=*}"
-  ip="${item#*=}"
-  domain="$(echo -n "$domain" | tr -d '[:space:]')"
-  ip="$(echo -n "$ip" | tr -d '[:space:]')"
-  [[ "$domain" == "*."* ]] && domain="${domain#*.}"
-  [[ "$domain" == "."*  ]] && domain="${domain#.}"
-  if [[ -n "$domain" && -n "$ip" ]]; then
-    echo "address=/${domain}/${ip}"  >> "$WILDCARD_FILE"
-    echo "address=/.${domain}/${ip}" >> "$WILDCARD_FILE"
-    ((wild_count++)) || true
+# Pi-hole's settings, lists and statistics live in the app's own storage, where earlier versions kept them.
+for name in pihole dnsmasq.d; do
+  mkdir -p "$data/etc-$name"
+  if [ ! -L "/etc/$name" ]; then
+    if [ -d "/etc/$name" ]; then cp -an "/etc/$name/." "$data/etc-$name/"; rm -r "/etc/$name"; fi
+    ln -s "$data/etc-$name" "/etc/$name"
   fi
-done < <(get_opt_array "WILDCARDS")
+done
+chmod o+x /data "$data"  # Pi-hole runs as its own user, not as root
 
-echo "[pihole-addon] Persisted dirs:"
-echo "  /etc/pihole    -> ${ETC_PIHOLE}"
-echo "  /etc/dnsmasq.d -> ${ETC_DNSMASQ}"
-echo "[pihole-addon] TZ=${TZ:-unset} DNSMASQ_LISTENING=${DNSMASQ_LISTENING:-unset} ServerIP=${ServerIP:-unset}"
-echo "[pihole-addon] Wildcards written (${wild_count}) to ${WILDCARD_FILE}:"
-sed -n '1,200p' "$WILDCARD_FILE" || true
-
-# --------- handoff to upstream init (s6-overlay v2/v3) ----------
-if [ -x /s6-init ]; then
-  exec /s6-init
-elif [ -x /init ]; then
-  exec /init
-else
-  echo "[pihole-addon] WARNING: No s6 init binary found. Starting services directly…"
-  command -v pihole >/dev/null 2>&1 && pihole -g || true
-  command -v pihole-FTL >/dev/null 2>&1 && pihole-FTL no-daemon &
-  command -v lighttpd   >/dev/null 2>&1 && exec lighttpd -D -f /etc/lighttpd/lighttpd.conf
-  echo "[pihole-addon] No server binaries found. Idling for debug."
-  exec tail -f /dev/null
+# Requests reach the app through Docker, so to Pi-hole they don't come from its own network.
+if [ ! -e /etc/pihole/pihole.toml ]; then
+  say "New installation: answering devices on your whole network"
+  pihole-FTL --config dns.listeningMode ALL > /dev/null
 fi
+
+# An option that is left empty stays as it is set on Pi-hole's own web page.
+password=$(option '.password // empty')
+if [ -n "$password" ]; then
+  say "Using the password from the app's configuration"
+  export FTLCONF_webserver_api_password=$password
+fi
+
+servers=()
+while read -r server; do
+  if [[ $server =~ ^[0-9A-Fa-f.:]+(#[0-9]+)?$ ]]; then servers+=("$server"); else say "Skipping DNS server '$server': not an IP address"; fi
+done < <(option '.dns_servers // [] | .[] | select(. != null and . != "")')
+if [ ${#servers[@]} -gt 0 ]; then
+  FTLCONF_dns_upstreams=$(IFS=';'; echo "${servers[*]}")
+  export FTLCONF_dns_upstreams
+  say "Using the DNS servers from the app's configuration: ${servers[*]}"
+fi
+
+# "*.example=192.168.0.10" answers for example and everything below it.
+wildcards=/etc/dnsmasq.d/99-wildcards.conf
+: > "$wildcards"
+line=$(mktemp)
+while read -r entry; do
+  if [[ $entry =~ ^(\*?\.)?([A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*)[[:space:]]*=[[:space:]]*([0-9.]+|[0-9A-Fa-f:.]*:[0-9A-Fa-f:.]*)$ ]] \
+    && echo "address=/${BASH_REMATCH[2]}/${BASH_REMATCH[4]}" > "$line" && pihole-FTL dnsmasq-test-file "$line" > /dev/null 2>&1; then
+    cat "$line" >> "$wildcards"
+  else
+    say "Skipping wildcard '$entry': write it like *.example=192.168.0.10"
+  fi
+done < <(option '.WILDCARDS // [] | .[] | select(. != null and . != "")')
+rm "$line"
+if [ -s "$wildcards" ]; then
+  export FTLCONF_misc_etc_dnsmasq_d=true
+  say "Wildcards in use: $(wc -l < "$wildcards")"
+fi
+
+exec start.sh
