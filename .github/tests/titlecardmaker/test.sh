@@ -30,6 +30,7 @@ finish() {
   printf '%s\n' "${results[@]}" | grep -q ^FAIL && status=error
   text=$(printf '%s\n' "${results[@]}" "${notes[@]}")
   # Shown on the run's page, so a failure can be read without the full log.
+  [ $status = error ] && [ -s "$work/old.log" ] && text+=$'\n'"$(grep -vE '^[│╭╰ ]*$' "$work/old.log" | tail -n 30 | cut -c1-200)"
   [ $status = error ] && text+=$'\n'"$(cat "$work/client" 2>/dev/null)"$'\n'"$(denied | brief | cut -c1-200)"$'\n'"$(tail -qn 14 "$work"/*.log | cut -c1-220)"
   text=$(tr -d '\r' <<< "$text" | sed 's/\x1b\[[0-9;]*[A-Za-z]//g')
   echo "--- results"; echo "$text"
@@ -46,6 +47,7 @@ sed "s/^profile tcm_webui /profile $profile /" $app/apparmor.txt > "$work/profil
 check "profile loads" sudo apparmor_parser -r "$work/profile"
 build_old() {  # needs Python 3.12 or newer, and Debian 12 for its version of ImageMagick
   git clone -q --filter=blob:none "$source" "$work/old" && git -C "$work/old" checkout -q "$old_commit" \
+    && cp old-main.py "$work/old/app-main.py" \
     && sed -i 's/python:3.11-slim/python:3.13-slim-bookworm/; s/python3\.11/python3.13/g' "$work/old/Dockerfile" && docker build --progress plain -t old "$work/old" > "$work/build-old.log" 2>&1
 }
 if [ "$from" = old ]; then build_old & fi
@@ -81,14 +83,16 @@ check "profile is enforced" sudo grep -q "^$profile (enforce)" "/proc/$(docker i
 check "webhooks are at the new address" client address /api/v2/webhooks/sonarr/cards there
 check "and not at the old one" client address /api/webhooks/sonarr/cards gone
 if [ "$from" = old ]; then
-  check "the saved Sonarr key still works" [ "$(docker logs sonarr 2>/dev/null | wc -l)" -gt "$asked" ]
+  check "the saved Sonarr address and key still work" [ "$(docker logs sonarr 2>/dev/null | wc -l)" -gt "$asked" ]
   check "the database was copied first" sudo sh -c "find '$config/backups' -name 'db.sqlite*' -size +0 | grep -q ."
 fi
 stop first-run
 note "exit code after stopping: $code"
 check "stops by itself, without being killed" [ "$code" != 137 ]
 
+asked=$(docker logs sonarr 2>/dev/null | wc -l)
 check "starts again" new
+check "Sonarr is still connected" [ "$(docker logs sonarr 2>/dev/null | wc -l)" -gt "$asked" ]
 check "everything is still there" client check
 check "makes a card again" client picture
 check "the login can be turned on" client login

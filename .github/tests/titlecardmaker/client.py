@@ -46,7 +46,7 @@ def check():
     episode, = items(f"/episodes/series/{series['id']}")
     assert (episode["title"], episode["season_number"], episode["episode_number"]) == ("Kept Episode", 2, 3), episode
     sonarr, = items("/connection/sonarr/all")
-    assert sonarr["name"] == "Kept Sonarr" and "sonarr" in sonarr["url"], sonarr
+    assert (sonarr["name"], sonarr["enabled"]) == ("Kept Sonarr", True), sonarr  # its address and key are sent encrypted
 
 
 def add(name):

@@ -38,13 +38,11 @@ profile tcm_webui flags=(attach_disconnected,mediate_deleted) {
   @{PROC}/{,**} r,
   /sys/{,**} r,
 
-  # TitleCardMaker itself is read-only, except for card previews. The start script tries to take over the whole
-  # folder, which it doesn't need, so refuse that without filling the log.
+  # TitleCardMaker itself is read-only, except for card previews
   /tcm/{,**} mr,
   /tcm/frontend/public/preview/{,**} rwk,
-  deny /tcm/{backend,docs,tests}/{,**} w,
-  deny /tcm/frontend/{,css/**,js/**,pages/**,*.*} w,
-  deny /tcm/frontend/public/{,cards/**,favicon/**,styles/**,*.*} w,
+
+  # Python tries to save prepared copies of its own files. Refuse that without filling the log.
   deny /usr/local/lib/python3*/**/__pycache__/** w,
 
   # Settings, cards, fonts and pictures
