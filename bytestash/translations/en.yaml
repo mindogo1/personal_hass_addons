@@ -1,0 +1,8 @@
+configuration:
+  allow_new_accounts:
+    name: Allow new accounts
+    description: >-
+      Let anyone who can open the web page create an account. Turn it on while someone signs up, then off again. The
+      first account can always be created.
+network:
+  5000/tcp: ByteStash web page

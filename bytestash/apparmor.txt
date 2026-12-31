@@ -1,0 +1,39 @@
+#include <tunables/global>
+
+# ByteStash can run Node, use the network and write its own data and temporary files.
+# Anything not listed is denied, including every capability and changes to the image's programs.
+profile bytestash flags=(attach_disconnected,mediate_deleted) {
+  #include <abstractions/base>
+
+  # Stop requests from Home Assistant
+  signal,
+
+  # The web page
+  network inet stream,
+  network inet6 stream,
+  network inet dgram,
+  network inet6 dgram,
+
+  # The start script and Node
+  /run.sh r,
+  /{,usr/}bin/{,**} mrix,
+  /usr/local/bin/{,**} mrix,
+  /{,usr/,usr/local/}lib/{,**} mr,
+  /etc/{,**} r,
+  /usr/share/{,**} r,
+  @{PROC}/{,**} r,
+  /sys/{,**} r,
+
+  # ByteStash itself is read-only
+  /app/{,**} mr,
+  /client/{,**} r,
+
+  # The app's options are read-only; accounts and snippets are in /data/snippets
+  /data/ r,
+  /data/options.json r,
+  /data/snippets/ rw,
+  /data/snippets/** rwkl,
+
+  # Temporary files
+  /tmp/{,**} rwkl,
+}
