@@ -58,6 +58,8 @@ profile wallos flags=(attach_disconnected,mediate_deleted) {
   /tmp/{,**} rwkl,
   /var/tmp/{,**} rwkl,
   /dev/shm/{,**} rwkl,
+  # Memory that PHP's processes share is called "/" here. This doesn't allow new files there.
+  / rw,
   /dev/tty rw,
   /root/startup.txt rw,
   @{PROC}/@{pid}/fd/{,**} rw,

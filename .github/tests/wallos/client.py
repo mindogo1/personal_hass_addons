@@ -11,7 +11,8 @@ import zlib
 SITE = "http://127.0.0.1:8282/"
 USER = {"username": "tester", "password": "made-up-password"}
 NAME = "Kept Stream ąč"
-browser = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+cookies = http.cookiejar.CookieJar()
+browser = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cookies))
 
 
 def call(path, data=None, headers={}):
@@ -96,7 +97,9 @@ def closed():
     login()
     for path in ("db/wallos.db", "db/wallos.db.bak.1", "db/logos/" + logo(), "db/"):
         assert call(path)[0] == 403, (path, call(path)[0])
+    cookies.clear()  # log out
     assert "login.php" in call("registration.php")[1], "sign-up is open"
+    assert "login.php" in call("subscriptions.php")[1], "subscriptions open without a login"
 
 
 def restore():
