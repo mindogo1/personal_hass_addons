@@ -68,9 +68,9 @@ if [ "$from" = old ]; then
   inside pihole-FTL --config dns.upstreams '["9.9.9.9"]' >/dev/null
   inside pihole-FTL --config dns.hosts '["192.0.2.10 nas.wild.example"]' >/dev/null
   inside pihole-FTL --config webserver.interface.theme lcars >/dev/null
-  inside pihole deny blocked.example >/dev/null
-  sleep 5
-  check "old: is filled" [ "$(ask nas.wild.example)$(ask blocked.example)" = 192.0.2.100.0.0.0 ]
+  # Each change above restarts the DNS server, so keep trying until it takes this one
+  for _ in $(seq 30); do inside pihole deny blocked.example >/dev/null 2>&1; sleep 1; [ "$(ask blocked.example)" = 0.0.0.0 ] && break; done
+  same "old: is filled" "$(ask nas.wild.example) $(ask blocked.example)" "192.0.2.10 0.0.0.0"
   note "old: wildcard answer '$(ask any.wild.example)', user '$(dns_user)', crond '$(inside pgrep crond | wc -l)'"
   keep_log old
 
@@ -90,7 +90,9 @@ else
   sudo dmesg -C
   check "starts" new
   check "password option works" [ -n "$(login new-password)" ]
-  same "DNS server option works" "$(config dns.upstreams)" "[ 1.1.1.1, 8.8.8.8#53 ]"
+  sid=$(login new-password)
+  same "DNS server option works" "$(inside curl -sS -H "X-FTL-SID: $sid" http://127.0.0.1/api/config/dns/upstreams | jq -c .config.dns.upstreams)" '["1.1.1.1","8.8.8.8#53"]'
+  same "only those DNS servers are used" "$(inside grep -h ^server= /etc/pihole/dnsmasq.conf | sort | tr '\n' ' ')" "server=1.1.1.1 server=8.8.8.8#53 "
   check "answers the whole network" [ "$(config dns.listeningMode)" = ALL ]
   password=new-password
 fi
