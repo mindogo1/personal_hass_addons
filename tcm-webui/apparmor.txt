@@ -1,0 +1,57 @@
+#include <tunables/global>
+
+# TitleCardMaker can run Python and ImageMagick, use the network, and write its own data and temporary files.
+# Anything not listed is denied, such as mounting disks and changing the image's programs.
+profile tcm_webui flags=(attach_disconnected,mediate_deleted) {
+  #include <abstractions/base>
+
+  # Stop requests from Home Assistant, and TitleCardMaker's own processes among themselves
+  signal,
+  unix,
+
+  # The web page, your media servers and the picture databases
+  network inet stream,
+  network inet6 stream,
+  network inet dgram,
+  network inet6 dgram,
+  network netlink raw,
+
+  # The start script gives the data to TitleCardMaker's own user, then switches to that user
+  capability audit_write,
+  capability chown,
+  capability dac_override,
+  capability dac_read_search,
+  capability fowner,
+  capability fsetid,
+  capability kill,
+  capability setgid,
+  capability setuid,
+
+  # Programs and the files that come with the image
+  /{,usr/}{,s}bin/{,**} mrix,
+  /usr/local/bin/{,**} mrix,
+  /{,usr/,usr/local/}lib{,64}/{,**} mrix,
+  /etc/{,**} r,
+  /usr/share/{,**} r,
+  /usr/local/share/{,**} r,
+  /var/{lib,cache}/fontconfig/{,**} r,
+  @{PROC}/{,**} r,
+  /sys/{,**} r,
+
+  # TitleCardMaker itself is read-only, except for card previews. The start script tries to take over the whole
+  # folder, which it doesn't need, so refuse that without filling the log.
+  /tcm/{,**} mr,
+  /tcm/frontend/public/preview/{,**} rwk,
+  deny /tcm/{backend,docs,tests}/{,**} w,
+  deny /tcm/frontend/{,css/**,js/**,pages/**,*.html,*.js*} w,
+
+  # Settings, cards, fonts and pictures
+  /config/{,**} rwkl,
+
+  # Temporary files
+  /tmp/{,**} rwkl,
+  /var/tmp/{,**} rwkl,
+  /dev/shm/{,**} rwkl,
+  /home/titlecardmaker/{,**} rwk,
+  @{PROC}/@{pid}/{fd/{,**},comm} rw,
+}

@@ -1,0 +1,70 @@
+name: Update TitleCardMaker
+
+permissions:
+  contents: write
+
+on:
+  schedule:
+    - cron: "27 4 * * *"      # daily 04:27 UTC
+  workflow_dispatch: {}
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    env:
+      REPO: TitleCardMaker/TitleCardMaker
+      IMAGE: ghcr.io/titlecardmaker/titlecardmaker
+    steps:
+      - uses: actions/checkout@v4
+
+      # The image has no numbered tags, so ask the newest one which release it is.
+      - name: Get the newest image
+        id: latest
+        run: |
+          set -euo pipefail
+          platforms=$(docker buildx imagetools inspect "$IMAGE:latest")
+          grep -q 'linux/amd64' <<< "$platforms"; grep -q 'linux/arm64' <<< "$platforms"
+          digest=$(docker buildx imagetools inspect "$IMAGE:latest" --format '{{json .Manifest}}' | jq -r .digest)
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          if grep -q "@$digest$" tcm-webui/Dockerfile; then echo "Nothing new"; exit; fi
+          version=$(docker run --rm --network none --entrypoint cat "$IMAGE@$digest" /tcm/backend/.version | sed 's/^v//')
+          if ! [[ "$version" =~ ^[0-9]+(\.[0-9]+)+$ ]]; then
+            echo "::error::Unexpected version: $version"; exit 1
+          fi
+          echo "Newest: $version, here: $(cat tcm-webui/LAST_TAG)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$version" != "$(cat tcm-webui/LAST_TAG)" ]; then echo "new=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Update the version, the image and the changelog
+        if: steps.latest.outputs.new == 'true'
+        env:
+          V: ${{ steps.latest.outputs.version }}
+          DIGEST: ${{ steps.latest.outputs.digest }}
+        run: |
+          set -euo pipefail
+          sed -i "s|^version:.*|version: \"$V\"|" tcm-webui/config.yaml
+          sed -i "s|^FROM $IMAGE:.*|FROM $IMAGE:latest@$DIGEST|" tcm-webui/Dockerfile
+          grep -qx "version: \"$V\"" tcm-webui/config.yaml
+          grep -qx "FROM $IMAGE:latest@$DIGEST" tcm-webui/Dockerfile
+          {
+            echo "# TitleCardMaker add-on"
+            echo
+            echo "## $V"
+            echo
+            echo "What's new is in TitleCardMaker itself, under **Settings → System**."
+            echo
+            echo "[View on GitHub](https://github.com/$REPO/releases)"
+          } > tcm-webui/CHANGELOG.md
+          echo "$V" > tcm-webui/LAST_TAG
+
+      - name: Commit & push
+        if: steps.latest.outputs.new == 'true'
+        env:
+          V: ${{ steps.latest.outputs.version }}
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add tcm-webui/config.yaml tcm-webui/Dockerfile tcm-webui/CHANGELOG.md tcm-webui/LAST_TAG
+          git commit -m "chore(titlecardmaker): bump to $V"
+          git push

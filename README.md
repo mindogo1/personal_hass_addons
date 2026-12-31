@@ -9,7 +9,7 @@ A collection of custom Home Assistant add-ons (now called apps) maintained by **
 | [ByteStash](./bytestash) | Keeps your code snippets, commands and config files in one searchable place, with [ByteStash](https://github.com/jordan-dalby/ByteStash) | Automatic |
 | [Pi-hole (Official)](./pihole) | Blocks ads and trackers on every device in your home, with the official [Pi-hole](https://pi-hole.net) image | Automatic |
 | [SinoTrack to Traccar](./sinotrack_traccar) | Shows your SinoTrack GPS tracker in [Traccar](https://www.traccar.org), live and with past trips | Manual |
-| [TitleCardMaker (Web UI)](./tcm-webui) | Web interface for [TitleCardMaker](https://titlecardmaker.com/) v2 (supporters-only image) | Manual |
+| [TitleCardMaker (Web UI)](./tcm-webui) | Makes custom title cards for the episodes in Plex, Jellyfin and Emby, with [TitleCardMaker](https://titlecardmaker.com/) | Automatic |
 | [Tracktor (Web UI)](./tracktor) | Keeps fuel, services, insurance, reminders and costs for your vehicles, with [Tracktor](https://github.com/javedh-dev/tracktor) | Automatic |
 | [Wallos (Web UI)](./wallos) | Subscription and expense tracker, using [Wallos](https://github.com/ellite/Wallos) | Automatic |
 

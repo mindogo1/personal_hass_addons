@@ -1,0 +1,28 @@
+name: Test TitleCardMaker
+
+permissions:
+  contents: read
+
+on:
+  push:
+    paths:
+      - 'tcm-webui/**'
+      - '.github/tests/titlecardmaker/**'
+      - '.github/workflows/test-titlecardmaker.yml'
+  workflow_dispatch: {}
+
+jobs:
+  app:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-24.04, from: old }  # was only made for this processor type
+          - { runner: ubuntu-24.04, from: new }
+          - { runner: ubuntu-24.04-arm, from: new }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the app under its AppArmor profile
+        run: bash .github/tests/titlecardmaker/test.sh ${{ matrix.from }}
