@@ -16,4 +16,4 @@ configuration:
     description: How far back to copy past tracks the first time the app sees a tracker. 0 imports none
   traccar_url:
     name: Traccar address
-    description: Traccar's OsmAnd port. The default works when Traccar runs on this Home Assistant
+    description: Traccar's OsmAnd port. The default is the Traccar app on this Home Assistant

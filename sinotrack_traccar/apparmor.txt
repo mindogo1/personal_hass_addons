@@ -1,0 +1,36 @@
+#include <tunables/global>
+
+# Only what this app needs: run Python, read its own files, save its progress, use the network.
+# Anything not listed is denied, including every capability and all other files.
+profile sinotrack_traccar flags=(attach_disconnected,mediate_deleted) {
+  #include <abstractions/base>
+
+  # Stop requests from Home Assistant, passed on by Docker's init
+  signal,
+
+  # HTTPS to SinoTrack, HTTP to Traccar, DNS
+  network inet stream,
+  network inet6 stream,
+  network inet dgram,
+  network inet6 dgram,
+
+  # Docker's init and Python
+  /{,usr/}sbin/docker-init mrix,
+  /usr/local/bin/python3* mrix,
+  /usr/local/lib/{,**} mr,
+  /{,usr/}lib/{,**} mr,
+  /etc/ld-musl-*.path r,
+
+  # Name lookups, certificates and time zone
+  /etc/{hosts,resolv.conf,nsswitch.conf,services,localtime,timezone} r,
+  /etc/ssl/{,**} r,
+  /usr/share/ca-certificates/{,**} r,
+  /usr/share/zoneinfo/{,**} r,
+
+  # The app: its options are read-only, and only the progress file can be written
+  /app/{,**} r,
+  /data/ r,
+  /data/options.json r,
+  /data/history-2.json rw,
+  /data/history-2.json.tmp rw,
+}

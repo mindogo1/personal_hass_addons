@@ -5,12 +5,14 @@ import os
 import signal
 import sys
 import time
+import urllib.parse
 from datetime import datetime
 
 from sinotrack import LoginRefused, SinoTrack, SinoTrackError, TraccarError, send_to_traccar
 
 OPTIONS = "/data/options.json"
 STATE = "/data/history-2.json"  # renamed in 1.2.1 so that history is imported again
+TRACCAR_APP = "a0d7b954-traccar"  # name of the Traccar app on Home Assistant's app network
 LOGIN_RETRY = 300
 DAY = 86400
 LATE = 3600  # SinoTrack may add a point to its history this long after it was recorded
@@ -19,6 +21,16 @@ PAUSE = 0.02  # between history points: Traccar logs each one, and faster floods
 
 def fix_time(pos):
     return int(datetime.fromisoformat(pos["time"]).timestamp())
+
+
+def traccar_address(url):
+    """Before 1.3.0 this app shared the host's network, so saved options may still say 127.0.0.1."""
+    parts = urllib.parse.urlsplit(url)
+    if parts.hostname not in ("127.0.0.1", "localhost"):
+        return url
+    url = parts._replace(netloc=f"{TRACCAR_APP}:{parts.port or 5055}").geturl()
+    print(f"Using {url}: this app no longer shares Home Assistant's network, so 127.0.0.1 won't work")
+    return url
 
 
 def metres(lat1, lon1, lat2, lon2):
@@ -145,7 +157,7 @@ def main():
             time.sleep(LOGIN_RETRY)
     print(f"Logged in to SinoTrack on {api.server}, checking every {opt['interval']} s")
 
-    forwarder, last_problem = Forwarder(api, opt["traccar_url"], opt["history_days"]), None
+    forwarder, last_problem = Forwarder(api, traccar_address(opt["traccar_url"]), opt["history_days"]), None
     while True:
         problem = None
         try:

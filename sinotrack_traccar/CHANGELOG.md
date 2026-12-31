@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.0
+- Run on Home Assistant's app network instead of the host's, with no open ports
+- Add an AppArmor profile that limits the app to its own files and the network
+- Add an icon, a logo and an introduction
+
+A Traccar address of `127.0.0.1` is switched to the Traccar app by itself. History is kept.
+
 ## 1.2.1
 - Fix the odometer starting over whenever SinoTrack returned two points for the same second
 

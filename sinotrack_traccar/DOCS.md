@@ -17,7 +17,8 @@ Traccar. Use it when you can't point the tracker at your own Traccar server.
 - `interval`: seconds between checks (30 to 3600).
 - `history_days`: how far back to copy past tracks the first time the app sees a tracker
   (0 to 180). Changing it later has no effect on a tracker that was already imported.
-- `traccar_url`: Traccar's OsmAnd port. The default suits the Traccar app on the same machine.
+- `traccar_url`: Traccar's OsmAnd port. The default is the Traccar app on this Home Assistant. For
+  Traccar on another machine, use its address, such as `http://192.168.1.10:5055`.
 
 ## Good to know
 
@@ -34,4 +35,6 @@ Traccar. Use it when you can't point the tracker at your own Traccar server.
 ## Troubleshooting
 
 - `Traccar doesn't know device ...`: the identifier in Traccar doesn't match the device ID.
+- `Traccar at ...: Connection refused` or `Name does not resolve`: check that Traccar is running and that
+  `traccar_url` is right.
 - `No server accepted this user and password`: check the login on sinotrack.com.
