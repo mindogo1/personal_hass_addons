@@ -18,6 +18,7 @@ brief() { grep -oE '(operation|name|comm|requested_mask|capname|family|sock_type
 inside() { docker exec app "$@"; }
 ask() { docker run --rm --network apps --entrypoint dig $image:$tag +short +time=3 +tries=2 "$@" @app 2>/dev/null; }
 config() { inside pihole-FTL --config "$1" 2>/dev/null; }
+ready() { for _ in $(seq 90); do docker logs app 2>&1 | grep -q 'Version info' && return 0; sleep 1; done; return 1; }
 answers() { for _ in $(seq 90); do [ -n "$(ask pi.hole)" ] && return 0; docker inspect -f '{{.State.Running}}' app | grep -q true || return 1; sleep 1; done; return 1; }
 login() { inside curl -sS -m 10 -X POST http://127.0.0.1/api/auth -d "{\"password\":\"$1\"}" | jq -r 'select(.session.valid).session.sid // empty'; }
 options() { echo "$1" | sudo tee "$data/options.json" >/dev/null; sudo chmod 600 "$data/options.json"; }
@@ -26,7 +27,9 @@ start() {  # start <image> <docker arguments>
   docker run -d --name app --hostname ci-pihole --network apps -e TZ=Europe/Vilnius --security-opt seccomp=unconfined "$@" \
     --tmpfs /dev/shm --oom-score-adj 200 -p 127.0.0.1:9080:80 -p 127.0.0.1:5353:53/udp -p 127.0.0.1:5353:53/tcp -v "$data:/data" "$run" >/dev/null && answers
 }
-new() { start new --security-opt "apparmor=$profile"; }
+new() { start new --security-opt "apparmor=$profile" && ready && for _ in $(seq 20); do inside curl -sS -o /dev/null http://127.0.0.1/api/auth 2>/dev/null && return 0; sleep 1; done; }
+same() { local name=$1; shift; check "$name" [ "$1" = "$2" ]; [ "$1" = "$2" ] || note "$name: got '$1'"; }
+dns_user() { inside ps -eo user,args | awk '/pihole-FTL no-daemon/ && !/capsh|awk|sh -c/{print $1; exit}'; }
 keep_log() { docker logs app > "$work/$1.log" 2>&1; echo "--- $1"; cat "$work/$1.log"; docker rm -f app >/dev/null; }
 
 finish() {
@@ -68,7 +71,7 @@ if [ "$from" = old ]; then
   inside pihole deny blocked.example >/dev/null
   sleep 5
   check "old: is filled" [ "$(ask nas.wild.example)$(ask blocked.example)" = 192.0.2.100.0.0.0 ]
-  note "old: wildcard answer '$(ask any.wild.example)', user '$(inside ps -o user,comm | awk '/pihole-FTL/{print $1; exit}')', crond '$(inside pgrep crond | wc -l)'"
+  note "old: wildcard answer '$(ask any.wild.example)', user '$(dns_user)', crond '$(inside pgrep crond | wc -l)'"
   keep_log old
 
   # Supervisor drops options the new version doesn't know
@@ -77,7 +80,7 @@ if [ "$from" = old ]; then
   check "starts after the update" new
   check "password is kept" [ -n "$(login old-password)" ]
   check "the old password option is not used" [ -z "$(login ignored)" ]
-  check "DNS servers are kept" [ "$(config dns.upstreams)" = "[ 9.9.9.9 ]" ]
+  same "DNS servers are kept" "$(config dns.upstreams)" "[ 9.9.9.9 ]"
   check "theme is kept" [ "$(config webserver.interface.theme)" = lcars ]
   check "blocked name is kept" [ "$(ask blocked.example)" = 0.0.0.0 ]
   check "local name is kept, and wins over the wildcard" [ "$(ask nas.wild.example)" = 192.0.2.10 ]
@@ -87,26 +90,31 @@ else
   sudo dmesg -C
   check "starts" new
   check "password option works" [ -n "$(login new-password)" ]
-  check "DNS server option works" [ "$(config dns.upstreams)" = "[ 1.1.1.1, 8.8.8.8#53 ]" ]
+  same "DNS server option works" "$(config dns.upstreams)" "[ 1.1.1.1, 8.8.8.8#53 ]"
   check "answers the whole network" [ "$(config dns.listeningMode)" = ALL ]
   password=new-password
 fi
 
-check "wildcard works" [ "$(ask any.wild.example)" = 192.0.2.20 ]
-check "IPv6 wildcard works" [ "$(ask AAAA deep.any.other.example)" = 2001:db8::1 ]
+same "wildcard works" "$(ask any.wild.example)" 192.0.2.20
+same "IPv6 wildcard works" "$(ask AAAA deep.any.other.example)" 2001:db8::1
 check "wrong wildcards are skipped, not fatal" [ "$(docker logs app 2>&1 | grep -c 'Skipping wildcard')" = "$([ "$from" = old ] && echo 2 || echo 1)" ]
 check "websites are found" [ -n "$(ask example.com)" ]
 check "answers on the published port" [ -n "$(docker run --rm --network host --entrypoint dig $image:$tag +short -p 5353 example.com @127.0.0.1)" ]
 check "web page opens" [ "$(curl -sSL -o /dev/null -w '%{http_code}' http://127.0.0.1:9080/admin/)" = 200 ]
-check "DNS server doesn't run as root" [ "$(inside ps -o user,comm | awk '/pihole-FTL/{print $1; exit}')" = pihole ]
+same "DNS server doesn't run as root" "$(dns_user)" pihole
+note "processes: $(inside ps -eo user,args | cut -c1-70 | tr '\n' ';')"
 check "weekly blocklist update is scheduled" bash -c 'docker exec app crontab -l | grep -q updateGravity && docker exec app pgrep crond >/dev/null'
 check "profile is enforced" sudo grep -q "^$profile (enforce)" "/proc/$(docker inspect -f '{{.State.Pid}}' app)/attr/current"
 
 # Everyday use, to find anything the profile wrongly denies
 job=$(inside crontab -l | grep updateGravity | cut -d' ' -f6-)
-check "the scheduled blocklist update succeeds" inside sh -c "$job; grep -q 'Done' /var/log/pihole/pihole_updateGravity.log"
-check "blocklist is in use" [ "$(inside sqlite3 /etc/pihole/gravity.db 'select count(*) from gravity' 2>/dev/null || inside pihole-FTL sqlite3 /etc/pihole/gravity.db 'select count(*) from gravity')" -ge "$([ "$from" = new ] && echo 1000 || echo 0)" ]
+check "the scheduled blocklist update succeeds" inside sh -c "$job; grep -q Done /var/log/pihole/pihole_updateGravity.log"
+note "update log: $(inside tail -n 4 /var/log/pihole/pihole_updateGravity.log 2>&1 | tr '\n' ';')"
+blocked=$(inside pihole-FTL sqlite3 -ni /etc/pihole/gravity.db 'select count(*) from gravity' 2>&1)
+note "names on the blocklist: $blocked"
+[ "$from" = new ] && check "default blocklist is in use" [ "$blocked" -gt 1000 ]
 check "log clean-up works" inside /usr/sbin/logrotate -f /etc/logrotate.d/pihole
+login_after=$(login $password); check "still works after the log clean-up" [ -n "$login_after" ]
 check "update check works" inside pihole updatechecker
 sid=$(login $password)
 api() { inside curl -sS -m 60 -H "X-FTL-SID: $sid" "$@"; }

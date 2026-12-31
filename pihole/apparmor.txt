@@ -44,14 +44,15 @@ profile pihole flags=(attach_disconnected,mediate_deleted) {
   /usr/share/{,**} r,
   /var/www/{,**} r,
   /etc/{,**} r,
+  /etc/logrotate.d/pihole k,
   /{,pihole.docker.tag} r,
   @{PROC}/{,**} r,
   /sys/{,**} r,
 
   # Preparing the start: rights for the DNS server, the network card list and the schedule
   /usr/bin/pihole-FTL w,
-  /macvendor.db rw,
-  /{crontab.txt,sed*} rw,
+  /macvendor.db rwk,
+  /crontab.txt* rw,
   /etc/{pihole,dnsmasq.d} w,
   /etc/{pihole,dnsmasq.d}/ w,
   /{etc,var/spool/cron}/crontabs/{,**} rw,
@@ -63,7 +64,7 @@ profile pihole flags=(attach_disconnected,mediate_deleted) {
 
   # Logs and temporary files
   /var/log/{,**} rwkl,
-  /var/lib/logrotate/{,**} rwk,
+  /var/lib/{logrotate/{,**},logrotate.status*} rwk,
   /{,var/}run/{,**} rwkl,
   /{,var/}tmp/{,**} rwkl,
   /dev/shm/{,**} rwkl,
