@@ -8,14 +8,14 @@ WORKDIR /app
 RUN apk add --no-cache git python3 make g++
 
 # Use pnpm (Tracktor uses it)
-RUN npm install -g pnpm
+RUN npm install -g pnpm@10
 
 # Get source
-# The newest development code an installation could have been built from
-RUN git clone https://github.com/javedh-dev/tracktor.git . && git checkout -q bd463b0
+ARG REF
+RUN git clone https://github.com/javedh-dev/tracktor.git . && git checkout -q "$REF"
 
 # Install + build
-RUN pnpm install --no-frozen-lockfile \
+RUN pnpm install --frozen-lockfile \
  && pnpm build \
  && pnpm prune --prod
 

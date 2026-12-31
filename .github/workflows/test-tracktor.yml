@@ -17,9 +17,10 @@ jobs:
       fail-fast: false
       matrix:
         runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        from: ['"old app" fa548ef', '"old app" 2.1.0', official 1.4.1, official 2.2.1, new]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - name: Update an old installation and check its data
-        run: bash .github/tests/tracktor/test.sh
+        run: bash .github/tests/tracktor/test.sh ${{ matrix.from }}

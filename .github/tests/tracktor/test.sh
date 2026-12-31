@@ -1,10 +1,13 @@
 #!/bin/bash
+# test.sh <old app|official|new> [version]
 # Update an old installation to this version the way Home Assistant does, and check that its data is still there.
+# "old app" builds the version with the packaging this app had up to 2.2.1. Its Node 20 can't build 2.2.0 or later.
 set -uo pipefail
 cd "$(dirname "$0")"
 app=../../../tracktor
 image=ghcr.io/javedh-dev/tracktor
 work=$(mktemp -d)
+from=$1 old=${2:-}
 results=()
 pass() { results+=("PASS $1"); }
 fail() { results+=("FAIL $1"); }
@@ -20,9 +23,9 @@ finish() {
   printf '%s\n' "${results[@]}" | grep -q ^FAIL && status=error
   text=$(printf '%s\n' "${results[@]}")
   # Shown on the run's page, so a failure can be read without the full log.
-  [ $status = error ] && text+=$'\n'"$(tail -qn 5 "$work"/*.log 2>/dev/null | cut -c1-300)"
+  [ $status = error ] && text+=$'\n'"$(tail -qn 8 "$work"/*.log 2>/dev/null | cut -c1-300)"
   text=${text//'%'/'%25'}; text=${text//$'\n'/'%0A'}
-  echo "::$status title=$(uname -m)::$text"
+  echo "::$status title=$(uname -m), $from $old::$text"
   [ $status = notice ]
   exit
 }
@@ -30,13 +33,14 @@ finish() {
 version=$(sed -n 's/^version: "\(.*\)"$/\1/p' $app/config.yaml)
 check "the image is the version shown" grep -qx "FROM $image:$version" $app/Dockerfile
 check "the updater knows this version" [ "$(cat $app/LAST_TAG)" = "$version" ]
-check "new app builds" docker build -q -t new $app
-check "old app builds" docker build -q -t old old_app
+build() { docker build --progress plain "$@" > "$work/build.log" 2>&1; }
+check "new app builds" build -t new $app
+[ "$from" = "old app" ] && check "old app builds" build -t old --build-arg REF="$old" old_app
 [[ ${results[*]} == *FAIL* ]] && finish
 
 update() {  # update <name> <docker arguments for the old version>
   local name=$1; shift
-  data=$work/data-$name; mkdir -p "$data"
+  mkdir -p "$data"
   echo '{"body_size_limit":"50M"}' > "$data/options.json"
   sudo chown -R root:root "$data"
   check "$name: old version starts" start "$@"
@@ -59,13 +63,18 @@ update() {  # update <name> <docker arguments for the old version>
   stop "$name-again"
 }
 
-update "old app" old
-sudo mkdir -p "$work/data-2.2.1/tracktor/uploads"; sudo chown -R "$USER" "$work/data-2.2.1"
-update "2.2.1" -e DB_PATH=/data/tracktor/tracktor.db -e UPLOADS_DIR=/data/tracktor/uploads $image:2.2.1
-
-data=$work/data-empty; mkdir "$data"; echo '{}' > "$data/options.json"
-check "new installation starts" start new
-check "new installation works" python3 client.py fill "$work/empty.file"
-check "new installation has nothing to copy" sudo test ! -e "$data/tracktor/tracktor.db.before-official-image"
-stop empty
+data=$work/data
+case $from in
+  "old app") update "$old" old ;;
+  official)
+    mkdir -p "$data/tracktor/uploads"
+    update "$old" -e DB_PATH=/data/tracktor/tracktor.db -e UPLOADS_DIR=/data/tracktor/uploads "$image:$old" ;;
+  new)
+    mkdir "$data"; echo '{}' > "$data/options.json"
+    check "new installation starts" start new
+    check "new installation works" python3 client.py fill "$work/empty.file"
+    check "new installation is locked" python3 client.py locked
+    check "new installation has nothing to copy" sudo test ! -e "$data/tracktor/tracktor.db.before-official-image"
+    stop empty ;;
+esac
 finish
