@@ -43,7 +43,7 @@ profile tcm_webui flags=(attach_disconnected,mediate_deleted) {
   /tcm/frontend/public/preview/{,**} rwk,
 
   # Python tries to save prepared copies of its own files. Refuse that without filling the log.
-  deny /usr/local/lib/python3*/**/__pycache__/** w,
+  deny /usr/local/lib/python3*/{,**/}__pycache__/{,**} w,
 
   # Settings, cards, fonts and pictures
   /config/{,**} rwkl,

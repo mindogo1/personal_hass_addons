@@ -45,10 +45,10 @@ check "the version shown is the one the updater knows, or a fix on top" grep -qx
 check "the image is fixed to one release" grep -qE "^FROM $image:latest@sha256:[0-9a-f]{64}$" $app/Dockerfile
 sed "s/^profile tcm_webui /profile $profile /" $app/apparmor.txt > "$work/profile"
 check "profile loads" sudo apparmor_parser -r "$work/profile"
-build_old() {  # needs Python 3.12 or newer, and Debian 12 for its version of ImageMagick
+build_old() {  # needs Python 3.12 or newer with setuptools, and Debian 12 for its version of ImageMagick
   git clone -q --filter=blob:none "$source" "$work/old" && git -C "$work/old" checkout -q "$old_commit" \
     && cp old-main.py "$work/old/app-main.py" \
-    && sed -i 's/python:3.11-slim/python:3.13-slim-bookworm/; s/python3\.11/python3.13/g' "$work/old/Dockerfile" && docker build --progress plain -t old "$work/old" > "$work/build-old.log" 2>&1
+    && sed -i 's/python:3.11-slim/python:3.13-slim-bookworm/; s/python3\.11/python3.13/g; s/pip3 install -r requirements.txt/& "setuptools<81"/' "$work/old/Dockerfile" && docker build --progress plain -t old "$work/old" > "$work/build-old.log" 2>&1
 }
 if [ "$from" = old ]; then build_old & fi
 check "new app builds" docker build -q -t new $app
