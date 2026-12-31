@@ -6,7 +6,7 @@ FROM bellamy/wallos:6.2.1
 RUN set -eux; \
   cd /var/www/html; \
   ln -s ../../db/logos images/uploads/logos; \
-  sed -i 's|^\( *\)location ~ \\\.db\$ {$|\1location ^~ /db/ {\n\1    return 403;\n\1}\n\n&|' /etc/nginx/nginx.conf; \
+  sed -i -e 's/\r$//' -e 's|^\( *\)location ~ \\\.db\$ {$|\1location ^~ /db/ {\n\1    return 403;\n\1}\n\n&|' /etc/nginx/nginx.conf; \
   grep -q '^ *location ^~ /db/ {$' /etc/nginx/nginx.conf; \
   sed -i -e '/^groupmod /d' -e '/^usermod /d' -e '/^chown -R www-data:www-data \/var\/www\/html$/d' startup.sh; \
   if grep -qE '^(groupmod|usermod) |/var/www/html$' startup.sh; then exit 1; fi; \
