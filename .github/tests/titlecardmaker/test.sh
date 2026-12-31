@@ -15,7 +15,7 @@ pass() { results+=("PASS $1"); }
 fail() { results+=("FAIL $1"); }
 check() { local name=$1; shift; if "$@"; then pass "$name"; else fail "$name"; fi; }
 note() { notes+=("NOTE $*"); }
-client() { python3 client.py "$api" "$@"; }
+client() { python3 client.py "$api" "$@" 2> "$work/client.err" || { echo "$1: $(tail -n 3 "$work/client.err")" | cut -c1-500 >> "$work/client"; return 1; }; }
 healthy() { for _ in $(seq 150); do curl -fsS -o /dev/null http://127.0.0.1:4242/api/healthcheck 2>/dev/null && return 0; docker inspect -f '{{.State.Running}}' app | grep -q true || return 1; sleep 1; done; return 1; }
 start() { docker run -d --name app --network apps -e TZ=Europe/Vilnius --security-opt seccomp=unconfined -p 127.0.0.1:4242:4242 -v "$config:/config" "$@" >/dev/null && healthy; }
 new() { start --security-opt "apparmor=$profile" new; }
@@ -30,7 +30,7 @@ finish() {
   printf '%s\n' "${results[@]}" | grep -q ^FAIL && status=error
   text=$(printf '%s\n' "${results[@]}" "${notes[@]}")
   # Shown on the run's page, so a failure can be read without the full log.
-  [ $status = error ] && text+=$'\n'"$(denied | brief | cut -c1-200)"$'\n'"$(tail -qn 14 "$work"/*.log | cut -c1-220)"
+  [ $status = error ] && text+=$'\n'"$(cat "$work/client" 2>/dev/null)"$'\n'"$(denied | brief | cut -c1-200)"$'\n'"$(tail -qn 14 "$work"/*.log | cut -c1-220)"
   text=$(tr -d '\r' <<< "$text" | sed 's/\x1b\[[0-9;]*[A-Za-z]//g')
   echo "--- results"; echo "$text"
   text=${text//'%'/'%25'}; text=${text//$'\n'/'%0A'}
@@ -44,9 +44,9 @@ check "the version shown is the one the updater knows, or a fix on top" grep -qx
 check "the image is fixed to one release" grep -qE "^FROM $image:latest@sha256:[0-9a-f]{64}$" $app/Dockerfile
 sed "s/^profile tcm_webui /profile $profile /" $app/apparmor.txt > "$work/profile"
 check "profile loads" sudo apparmor_parser -r "$work/profile"
-build_old() {  # its Python image has moved to a newer Debian since, so name the one it was made for
+build_old() {  # needs Python 3.12 or newer, and Debian 12 for its version of ImageMagick
   git clone -q --filter=blob:none "$source" "$work/old" && git -C "$work/old" checkout -q "$old_commit" \
-    && sed -i 's/python:3.11-slim/python:3.11-slim-bookworm/' "$work/old/Dockerfile" && docker build --progress plain -t old "$work/old" > "$work/build-old.log" 2>&1
+    && sed -i 's/python:3.11-slim/python:3.13-slim-bookworm/; s/python3\.11/python3.13/g' "$work/old/Dockerfile" && docker build --progress plain -t old "$work/old" > "$work/build-old.log" 2>&1
 }
 if [ "$from" = old ]; then build_old & fi
 check "new app builds" docker build -q -t new $app

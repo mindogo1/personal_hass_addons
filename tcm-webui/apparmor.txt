@@ -43,7 +43,9 @@ profile tcm_webui flags=(attach_disconnected,mediate_deleted) {
   /tcm/{,**} mr,
   /tcm/frontend/public/preview/{,**} rwk,
   deny /tcm/{backend,docs,tests}/{,**} w,
-  deny /tcm/frontend/{,css/**,js/**,pages/**,*.html,*.js*} w,
+  deny /tcm/frontend/{,css/**,js/**,pages/**,*.*} w,
+  deny /tcm/frontend/public/{,cards/**,favicon/**,styles/**,*.*} w,
+  deny /usr/local/lib/python3*/**/__pycache__/** w,
 
   # Settings, cards, fonts and pictures
   /config/{,**} rwkl,
@@ -52,6 +54,7 @@ profile tcm_webui flags=(attach_disconnected,mediate_deleted) {
   /tmp/{,**} rwkl,
   /var/tmp/{,**} rwkl,
   /dev/shm/{,**} rwkl,
+  /dev/tty rw,
   /home/titlecardmaker/{,**} rwk,
   @{PROC}/@{pid}/{fd/{,**},comm} rw,
 }

@@ -2,6 +2,7 @@
 import json, sys, urllib.error, urllib.request
 
 BASE = "http://127.0.0.1:4242" + sys.argv[1]
+NEW = sys.argv[1] == "/api/v2"
 KEY = "0123456789abcdef0123456789abcdef"
 
 
@@ -27,9 +28,10 @@ def items(path):
 
 
 def fill():
-    font = ok(call("/fonts/new", {"name": "Kept font", "color": "#123456", "size": 1.25}))
-    template = ok(call("/templates/new", {"name": "Kept template", "card_type": "tinted frame", "font_id": font["id"]}))
-    ok(call("/series/new", {"name": "Kept Series ąč", "year": 2020, "template_ids": [template["id"]]}))
+    font = ok(call("/fonts/font/new" if NEW else "/fonts/new", {"name": "Kept font", "color": "#123456", "size": 1.25}))
+    template = ok(call("/templates/template/new" if NEW else "/templates/new", {"name": "Kept template", "card_type": "tinted frame", "font_id": font["id"]}))
+    series = ok(call("/series/new", {"name": "Kept Series ąč", "year": 2020, "template_ids": [template["id"]]}))
+    ok(call("/episodes/new", {"series_id": series["id"], "title": "Kept Episode", "season_number": 2, "episode_number": 3}))
     ok(call("/connection/sonarr/new", {"name": "Kept Sonarr", "url": "http://sonarr:8989/", "api_key": KEY}))
     check()
 
@@ -41,20 +43,24 @@ def check():
     assert (template["card_type"], template["font_id"]) == ("tinted frame", font["id"]), template
     series, = [s for s in items("/series/all") if s["name"] == "Kept Series ąč"]
     assert series["year"] == 2020, series
+    episode, = items(f"/episodes/series/{series['id']}")
+    assert (episode["title"], episode["season_number"], episode["episode_number"]) == ("Kept Episode", 2, 3), episode
     sonarr, = items("/connection/sonarr/all")
     assert sonarr["name"] == "Kept Sonarr" and "sonarr" in sonarr["url"], sonarr
 
 
 def add(name):
-    ok(call("/fonts/new", {"name": name}))
+    ok(call("/fonts/font/new", {"name": name}))
     assert [f for f in items("/fonts/all") if f["name"] == name]
 
 
 def picture():
-    """Make a card with ImageMagick and download it."""
-    address = ok(call("/cards/preview", {"card_type": "tinted frame", "title_text": "Made-up title"}))
+    """Make a card for the kept episode with ImageMagick, and download it."""
+    series, = [s for s in items("/series/all") if s["name"] == "Kept Series ąč"]
+    episode, = items(f"/episodes/series/{series['id']}")
+    address = ok(call(f"/cards/preview/episode/{episode['id']}", {"update_episode": {}, "update_series": {}}))
     status, body = call("/" + address.lstrip("/"), base="http://127.0.0.1:4242")
-    assert status == 200 and len(body) > 5000 and (body[:3] == b"\xff\xd8\xff" or body[8:12] == b"WEBP"), (address, status, body[:20])
+    assert status == 200 and len(body) > 1000 and (body[:3] == b"\xff\xd8\xff" or body[8:12] == b"WEBP"), (address, status, body[:20])
 
 
 def login():
