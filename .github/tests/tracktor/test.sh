@@ -79,6 +79,7 @@ case $from in
     update "$old" -e DB_PATH=/data/tracktor/tracktor.db -e UPLOADS_DIR=/data/tracktor/uploads "$image:$old" ;;
   new)
     mkdir "$data"; echo '{}' > "$data/options.json"
+    sudo chown -R root:root "$data"  # as Supervisor creates it
     check "new installation starts" new
     check "new installation works" python3 client.py fill "$work/empty.file"
     # What "Open Web UI" does, on a port the user chose
