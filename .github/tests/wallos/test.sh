@@ -47,7 +47,7 @@ check "the version shown is the one the updater knows, or a fix on top" grep -qx
 check "the image is that version" grep -qx "FROM $image:$tag" $app/Dockerfile
 sed "s/^profile wallos /profile $profile /" $app/apparmor.txt > "$work/profile"
 check "profile loads" sudo apparmor_parser -r "$work/profile"
-build() { docker build --progress plain "$@" > "$work/build.log" 2>&1; }
+build() { docker build --progress plain "$@" > "$work/build.log" 2>&1 || { grep -E '^#[0-9]+ [0-9.]+ ' "$work/build.log" | tail -n 15 >> "$work/client"; return 1; }; }
 check "new app builds" build -t new $app
 [ "$from" = new ] || check "old app builds" build -t old --build-arg "BUILD_FROM=$image:$from" old_app
 [[ ${results[*]} == *FAIL* ]] && finish
