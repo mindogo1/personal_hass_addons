@@ -1,0 +1,25 @@
+name: Test SinoTrack to Traccar
+
+permissions:
+  contents: read
+
+on:
+  push:
+    paths:
+      - 'sinotrack_traccar/**'
+      - '.github/tests/sinotrack_traccar/**'
+      - '.github/workflows/test-sinotrack-traccar.yml'
+  workflow_dispatch: {}
+
+jobs:
+  apparmor:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the app under its AppArmor profile
+        run: bash .github/tests/sinotrack_traccar/test.sh
