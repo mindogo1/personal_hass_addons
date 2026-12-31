@@ -1,6 +1,6 @@
 configuration:
   body_size_limit:
     name: Largest upload
-    description: The biggest file you can attach, for example 50M.
+    description: The biggest file you can attach to a vehicle, for example 50M
 network:
   3000/tcp: Tracktor web page

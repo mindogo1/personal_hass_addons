@@ -6,6 +6,7 @@ set -uo pipefail
 cd "$(dirname "$0")"
 app=../../../tracktor
 image=ghcr.io/javedh-dev/tracktor
+profile=ci_tracktor  # Supervisor renames the profile too: <repository>_<slug>
 work=$(mktemp -d)
 from=$1 old=${2:-}
 results=()
@@ -14,6 +15,8 @@ fail() { results+=("FAIL $1"); }
 check() { local name=$1; shift; if "$@"; then pass "$name"; else fail "$name"; fi; }
 healthy() { for _ in $(seq 60); do curl -fsS -o /dev/null http://127.0.0.1:3000/api/health 2>/dev/null && return 0; sleep 1; done; return 1; }
 start() { docker run -d --name app -p 127.0.0.1:3000:3000 -v "$data:/data" "$@" >/dev/null && healthy; }
+new() { start --security-opt "apparmor=$profile" new; }
+denied() { sudo dmesg | grep 'apparmor="DENIED"' | grep "profile=\"$profile\""; }
 stop() { docker stop -t 10 app >/dev/null; docker logs app > "$work/$1.log" 2>&1; echo "--- $1"; tail -n 40 "$work/$1.log"; docker rm app >/dev/null; }
 
 finish() {
@@ -37,6 +40,9 @@ check "the version shown is that one, or a fix of this app on top" grep -qxE "${
 webui_port=$(sed -n 's|^webui: "http://\[HOST\]:\[PORT:\([0-9]*\)\]/"$|\1|p' $app/config.yaml)
 build() { docker build --progress plain "$@" > "$work/build.log" 2>&1; }
 check "new app builds" build -t new $app
+sed "s/^profile tracktor /profile $profile /" $app/apparmor.txt > "$work/profile"
+check "profile loads" sudo apparmor_parser -r "$work/profile"
+sudo dmesg -C
 [ "$from" = "old app" ] && check "old app builds" build -t old --build-arg REF="$old" old_app
 [[ ${results[*]} == *FAIL* ]] && finish
 
@@ -49,7 +55,7 @@ update() {  # update <name> <docker arguments for the old version>
   check "$name: old version is filled" python3 client.py fill "$work/$name.file"
   stop "$name-old"
 
-  check "$name: new version starts" start new
+  check "$name: new version starts" new
   check "$name: login, vehicle and file are still there" python3 client.py check "$work/$name.file"
   check "$name: nothing opens without a login" python3 client.py locked
   check "$name: a notification service can be added" python3 client.py notifications
@@ -58,7 +64,7 @@ update() {  # update <name> <docker arguments for the old version>
   local before; before=$(sudo sha256sum "$data/tracktor/app_secret" "$data/tracktor/tracktor.db.before-official-image")
   stop "$name-new"
 
-  check "$name: starts again" start new
+  check "$name: starts again" new
   check "$name: data is there after a restart" python3 client.py check "$work/$name.file"
   check "$name: saved notification service still opens" python3 client.py notifications
   check "$name: key and copy are unchanged" [ "$before" = "$(sudo sha256sum "$data/tracktor/app_secret" "$data/tracktor/tracktor.db.before-official-image")" ]
@@ -73,16 +79,24 @@ case $from in
     update "$old" -e DB_PATH=/data/tracktor/tracktor.db -e UPLOADS_DIR=/data/tracktor/uploads "$image:$old" ;;
   new)
     mkdir "$data"; echo '{}' > "$data/options.json"
-    check "new installation starts" start new
+    check "new installation starts" new
     check "new installation works" python3 client.py fill "$work/empty.file"
     # What "Open Web UI" does, on a port the user chose
-    docker run -d --name button -p 127.0.0.1:3339:"$webui_port" -v "$data:/data" new >/dev/null; sleep 5
+    docker run -d --name button --security-opt "apparmor=$profile" -p 127.0.0.1:3339:"$webui_port" -v "$data:/data" new >/dev/null; sleep 5
     check "Open Web UI leads to the login page" [ "$(curl -sSL -o "$work/page.html" -w '%{http_code} %{url_effective}' http://127.0.0.1:3339/)" = "200 http://127.0.0.1:3339/login" ]
     script=$(grep -oE '_app/immutable/entry/start[^"]*\.js' "$work/page.html" | head -1)
     check "the page's own files load" curl -fsS -o /dev/null "http://127.0.0.1:3339/${script:-missing}"
     docker rm -f button >/dev/null
     check "new installation is locked" python3 client.py locked
     check "new installation has nothing to copy" sudo test ! -e "$data/tracktor/tracktor.db.before-official-image"
-    stop empty ;;
+    check "profile is enforced" sudo grep -q "^$profile (enforce)" "/proc/$(docker inspect -f '{{.State.Pid}}' app)/attr/current"
+    ;;
 esac
+check "nothing Tracktor needs was denied" [ -z "$(denied)" ]
+[ -n "$(denied)" ] && results+=("$(denied | grep -oE '(operation|name|comm|requested_mask|capname|family)="[^"]*"' | paste -sd' ' | sed 's/operation=/\n/g' | sort | uniq -c | sort -rn | head -20)")
+if [ "$from" = new ]; then
+  docker exec app sh -c 'echo x > /data/options.json; echo x > /app/build/index.js; echo x > /run.sh' 2>/dev/null
+  check "writing elsewhere is refused" [ "$(denied | grep -cE 'name="/(data/options.json|app/build/index.js|run.sh)"')" -ge 3 ]
+  stop empty
+fi
 finish

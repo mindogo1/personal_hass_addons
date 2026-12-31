@@ -1,11 +1,8 @@
 name: "Tracktor (Web UI)"
 slug: "tracktor"
-version: "2.2.5.1"
-description: "Tracktor vehicle manager, packaged as a Home Assistant add-on."
-url: "https://github.com/javedh-dev/tracktor"
-# HA’s panel shows the local CHANGELOG.md, which our workflow writes.
-# Keeping this URL is fine, but HA won’t use it for the panel.
-changelog: "https://github.com/javedh-dev/tracktor/releases/tag/v{version}"
+version: "2.2.5.2"
+description: "Keep fuel, services, insurance, reminders and costs for all your vehicles in one place."
+url: "https://github.com/mindogo1/personal_hass_addons/tree/main/tracktor"
 startup: services
 boot: auto
 init: false
@@ -19,6 +16,8 @@ arch:
 
 ports:
   3000/tcp: 3000
+ports_description:
+  3000/tcp: "Tracktor web page"
 
 options:
   body_size_limit: "50M"

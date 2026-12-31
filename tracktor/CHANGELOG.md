@@ -1,5 +1,11 @@
 # Tracktor add-on
 
+## 2.2.5.2
+
+- A custom AppArmor profile now lets the app write only its own data and temporary files. This also raises its security rating.
+- New description, introduction and setup steps.
+- Tracktor itself and your data haven't changed.
+
 ## 2.2.5.1
 
 - **Open Web UI** now opens Tracktor directly, instead of showing "404: Not Found". Tracktor can't run inside Home Assistant's own page, so its sidebar entry is gone.
