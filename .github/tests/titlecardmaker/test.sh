@@ -97,6 +97,7 @@ check "everything is still there" client check
 check "makes a card again" client picture
 check "the login can be turned on" client login
 check "nothing TitleCardMaker needs was denied" [ -z "$(denied)" ]
+sleep 6  # the kernel leaves out messages when there were many just before
 docker exec app sh -c 'echo x > /tcm/planted; echo x > /usr/bin/planted; echo x > /etc/planted' 2>/dev/null
 check "writing elsewhere is refused" [ "$(denied | grep -cE 'name="/(tcm|usr/bin|etc)/planted"')" -ge 3 ]
 finish
