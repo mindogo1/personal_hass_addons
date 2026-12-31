@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.1
+- Fix the odometer starting over whenever SinoTrack returned two points for the same second
+
+This version imports history again, so follow the steps under 1.2.0.
+
 ## 1.2.0
 - Fix wrong trip distances: SinoTrack's odometer jumps up and down, so distance is now added
   up from the GPS points

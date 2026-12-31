@@ -10,7 +10,7 @@ from datetime import datetime
 from sinotrack import LoginRefused, SinoTrack, SinoTrackError, TraccarError, send_to_traccar
 
 OPTIONS = "/data/options.json"
-STATE = "/data/history.json"  # renamed in 1.2.0 so that history is imported again
+STATE = "/data/history-2.json"  # renamed in 1.2.1 so that history is imported again
 LOGIN_RETRY = 300
 DAY = 86400
 LATE = 3600  # SinoTrack may add a point to its history this long after it was recorded
@@ -74,6 +74,8 @@ class Forwarder:
         if not pos["valid"]:
             return False
         t, here, track = fix_time(pos), (pos["lat"], pos["lon"]), dev["track"]
+        if any(p[0] == t for p in track):
+            return False  # SinoTrack sometimes returns two points for the same second
         before = [p for p in track if p[0] < t]
         after = [p for p in track if p[0] > t]
         # Starts at 1 because Traccar takes 0 to mean there is no odometer.

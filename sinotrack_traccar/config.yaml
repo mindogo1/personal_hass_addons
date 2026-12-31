@@ -1,6 +1,6 @@
 name: "SinoTrack to Traccar"
 slug: "sinotrack_traccar"
-version: "1.2.0"
+version: "1.2.1"
 description: "Reads your tracker from the SinoTrack website and forwards each new position to Traccar."
 url: "https://github.com/mindogo1/personal_hass_addons/tree/main/sinotrack_traccar"
 startup: application
