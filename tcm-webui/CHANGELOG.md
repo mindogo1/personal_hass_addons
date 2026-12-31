@@ -1,5 +1,11 @@
 # TitleCardMaker add-on
 
+## 2.16.5.1
+
+- Fixed: the app didn't start if a series, template or episode used a downloaded card type. SVG logos also failed.
+- **Card types you wrote yourself** need changes for 2.16. Until then TitleCardMaker starts without them and can't make
+  their cards. The documentation says what to change.
+
 ## 2.16.5
 
 **Make a backup before you update.** This is a big step for TitleCardMaker, and going back needs the backup.

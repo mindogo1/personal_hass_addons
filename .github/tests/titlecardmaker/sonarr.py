@@ -4,6 +4,11 @@ import http.server, json, sys, urllib.parse
 
 class Sonarr(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
+        if self.path == "/logo.svg":
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b'<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20" fill="red"/></svg>')
+            return
         url = urllib.parse.urlparse(self.path)
         key = urllib.parse.parse_qs(url.query).get("apikey", [self.headers.get("X-Api-Key")])[0]
         good = key == "0123456789abcdef0123456789abcdef"

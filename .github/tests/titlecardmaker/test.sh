@@ -66,6 +66,9 @@ if [ "$from" = old ]; then
   note "old version calls itself $(curl -sS http://127.0.0.1:4242/api/settings/version)"
   stop old
 fi
+# A card type of your own that only the old version understands mustn't stop the start.
+sudo mkdir -p "$config/card_types"
+echo 'from modules.BaseCardType import BaseCardType' | sudo tee "$config/card_types/Outdated.py" >/dev/null
 api=/api/v2
 sudo dmesg -C
 asked=$(docker logs sonarr 2>/dev/null | wc -l)
@@ -76,6 +79,9 @@ note "ready after $SECONDS s"
 check "series, fonts, templates and connections are there" client check
 check "something can be added" client add Second
 check "makes a card" client picture
+check "makes a card with a downloaded card type" client picture Yozora/RetroTitleCard
+check "converts an SVG logo" client logo
+for folder in cards interfaces magick; do check "can write its $folder folder" docker exec -u 314 app sh -c "echo x > /tcm/backend/app/$folder/.objects/test"; done
 check "web page opens" [ "$(curl -sSL -o /dev/null -w '%{http_code}' http://127.0.0.1:4242/)" = 200 ]
 check "the image's health check works" docker exec app sh -c 'curl --fail http://0.0.0.0:4242/api/healthcheck'
 check "TitleCardMaker doesn't run as root" [ "$(docker exec app sh -c 'cat /proc/[0-9]*/status' 2>/dev/null | awk '/^Name:/{n=$2} /^Uid:/{if (n ~ /python|uvicorn/) print $2}' | sort -u)" = 314 ]
@@ -95,6 +101,7 @@ check "starts again" new
 check "Sonarr is still connected" [ "$(docker logs sonarr 2>/dev/null | wc -l)" -gt "$asked" ]
 check "everything is still there" client check
 check "makes a card again" client picture
+check "makes a card with a downloaded card type again" client picture Yozora/RetroTitleCard
 check "the login can be turned on" client login
 check "nothing TitleCardMaker needs was denied" [ -z "$(denied)" ]
 sleep 6  # the kernel leaves out messages when there were many just before

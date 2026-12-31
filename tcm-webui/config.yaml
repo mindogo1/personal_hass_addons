@@ -1,6 +1,6 @@
 name: "TitleCardMaker (Web UI)"
 slug: "tcm_webui"
-version: "2.16.5"
+version: "2.16.5.1"
 description: "Make custom title cards for the episodes in Plex, Jellyfin and Emby."
 url: "https://github.com/mindogo1/personal_hass_addons/tree/main/tcm-webui"
 stage: "stable"

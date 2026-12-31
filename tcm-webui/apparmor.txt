@@ -38,9 +38,10 @@ profile tcm_webui flags=(attach_disconnected,mediate_deleted) {
   @{PROC}/{,**} r,
   /sys/{,**} r,
 
-  # TitleCardMaker itself is read-only, except for card previews
+  # TitleCardMaker itself is read-only, except for card previews, downloaded card types and temporary pictures
   /tcm/{,**} mr,
   /tcm/frontend/public/preview/{,**} rwk,
+  /tcm/backend/app/{cards,interfaces,magick}/.objects/{,**} rwk,
 
   # Settings, cards, fonts and pictures
   /config/{,**} rwkl,
