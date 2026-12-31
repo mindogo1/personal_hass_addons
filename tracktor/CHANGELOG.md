@@ -1,5 +1,10 @@
 # Tracktor add-on
 
+## 2.2.5.1
+
+- **Open Web UI** now opens Tracktor directly, instead of showing "404: Not Found". Tracktor can't run inside Home Assistant's own page, so its sidebar entry is gone.
+- The button needs a port. If the one under **Configuration → Network** is empty, enter a free port, for example 3339, and save.
+
 ## 2.2.5
 
 **Update as soon as you can.** Tracktor 2.2.2 closed a hole that let people read your data without logging in.

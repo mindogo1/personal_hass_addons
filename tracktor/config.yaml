@@ -1,6 +1,6 @@
 name: "Tracktor (Web UI)"
 slug: "tracktor"
-version: "2.2.5"
+version: "2.2.5.1"
 description: "Tracktor vehicle manager, packaged as a Home Assistant add-on."
 url: "https://github.com/javedh-dev/tracktor"
 # HA’s panel shows the local CHANGELOG.md, which our workflow writes.
@@ -10,10 +10,8 @@ startup: services
 boot: auto
 init: false
 
-ingress: true
-ingress_port: 3000
-
-panel_icon: mdi:car
+# Not ingress: Tracktor's own links (/login, /dashboard ...) would open Home Assistant's pages instead.
+webui: "http://[HOST]:[PORT:3000]/"
 
 arch:
   - amd64

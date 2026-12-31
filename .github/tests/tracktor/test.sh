@@ -30,9 +30,11 @@ finish() {
   exit
 }
 
+tag=$(cat $app/LAST_TAG)
 version=$(sed -n 's/^version: "\(.*\)"$/\1/p' $app/config.yaml)
-check "the image is the version shown" grep -qx "FROM $image:$version" $app/Dockerfile
-check "the updater knows this version" [ "$(cat $app/LAST_TAG)" = "$version" ]
+check "the image is the version the updater knows" grep -qx "FROM $image:$tag" $app/Dockerfile
+check "the version shown is that one, or a fix of this app on top" grep -qxE "${tag//./\\.}(\.[0-9]+)?" <<< "$version"
+webui_port=$(sed -n 's|^webui: "http://\[HOST\]:\[PORT:\([0-9]*\)\]/"$|\1|p' $app/config.yaml)
 build() { docker build --progress plain "$@" > "$work/build.log" 2>&1; }
 check "new app builds" build -t new $app
 [ "$from" = "old app" ] && check "old app builds" build -t old --build-arg REF="$old" old_app
@@ -73,6 +75,12 @@ case $from in
     mkdir "$data"; echo '{}' > "$data/options.json"
     check "new installation starts" start new
     check "new installation works" python3 client.py fill "$work/empty.file"
+    # What "Open Web UI" does, on a port the user chose
+    docker run -d --name button -p 127.0.0.1:3339:"$webui_port" -v "$data:/data" new >/dev/null; sleep 5
+    check "Open Web UI leads to the login page" [ "$(curl -sSL -o "$work/page.html" -w '%{http_code} %{url_effective}' http://127.0.0.1:3339/)" = "200 http://127.0.0.1:3339/login" ]
+    script=$(grep -oE '_app/immutable/entry/start[^"]*\.js' "$work/page.html" | head -1)
+    check "the page's own files load" curl -fsS -o /dev/null "http://127.0.0.1:3339/${script:-missing}"
+    docker rm -f button >/dev/null
     check "new installation is locked" python3 client.py locked
     check "new installation has nothing to copy" sudo test ! -e "$data/tracktor/tracktor.db.before-official-image"
     stop empty ;;

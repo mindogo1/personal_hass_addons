@@ -4,7 +4,10 @@ Runs the official [Tracktor](https://github.com/javedh-dev/tracktor) image, at t
 
 ## Web page
 
-The web page is on port **3000**. You can change the port under **Configuration → Network**.
+**Open Web UI** opens Tracktor on the port set under **Configuration → Network** (3000 unless you change it).
+If that field is empty, the button can't work: enter a free port, for example 3339, and save.
+
+Tracktor can't be shown inside Home Assistant's own page, because its links only work at the top of an address.
 
 ## Options
 
