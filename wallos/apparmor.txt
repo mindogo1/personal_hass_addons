@@ -1,0 +1,62 @@
+#include <tunables/global>
+
+# Wallos can run its web server, PHP and scheduled jobs, use the network, and write its own data and temporary files.
+# Anything not listed is denied, including changes to Wallos itself.
+profile wallos flags=(attach_disconnected,mediate_deleted) {
+  #include <abstractions/base>
+
+  # Stop requests from Home Assistant, and between Wallos's own programs
+  signal,
+  unix,
+
+  # The web page, exchange rates, logos and notifications
+  network inet stream,
+  network inet6 stream,
+  network inet dgram,
+  network inet6 dgram,
+
+  # Start as root, then run the web page as less powerful users
+  capability chown,
+  capability dac_override,
+  capability dac_read_search,
+  capability fowner,
+  capability fsetid,
+  capability kill,
+  capability net_bind_service,
+  capability setgid,
+  capability setuid,
+
+  # Programs and the files that come with the image
+  /run.sh r,
+  /{,usr/,usr/local/}{,s}bin/{,**} mrix,
+  /{,usr/,usr/local/}lib/{,**} mr,
+  /usr/local/etc/{,**} r,
+  /usr/share/{,**} r,
+  /etc/{,**} r,
+  @{PROC}/{,**} r,
+  /sys/{,**} r,
+
+  # Wallos itself is read-only
+  /var/www/html/{,**} r,
+  /var/www/html/startup.sh rix,
+
+  # Database and logos, and the folder where a backup is unpacked
+  /var/www/html/db/{,**} rwkl,
+  /var/www/html/.tmp/{,**} rwkl,
+
+  # The web server's address setting (changed when there is no IPv6), and the list of scheduled jobs
+  /etc/nginx/{,**} rw,
+  /etc/crontabs/{,**} rwk,
+  /var/spool/cron/{,**} rwk,
+
+  # Logs, temporary files and running state
+  /{,var/}run/{,**} rwk,
+  /var/log/{,**} rw,
+  /var/lib/nginx/{,**} rwk,
+  /tmp/{,**} rwkl,
+  /var/tmp/{,**} rwkl,
+  /dev/shm/{,**} rwkl,
+  /dev/tty rw,
+  /root/startup.txt rw,
+  @{PROC}/@{pid}/fd/{,**} rw,
+}

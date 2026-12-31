@@ -1,0 +1,84 @@
+name: Update Wallos from tags (with changelog)
+
+permissions:
+  contents: write
+
+on:
+  schedule:
+    - cron: "0 5 * * *"       # daily 05:00 UTC
+  workflow_dispatch: {}
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    env:
+      REPO: ellite/Wallos
+      IMAGE: docker.io/bellamy/wallos
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Get the latest release
+        id: latest
+        run: |
+          set -euo pipefail
+          curl -fsS -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${REPO}/releases/latest" > /tmp/release.json
+          tag=$(jq -r .tag_name /tmp/release.json | sed 's/^v//')  # releases are called v1.2.3, images 1.2.3
+          if ! [[ "$tag" =~ ^[0-9]+(\.[0-9]+)+$ ]]; then
+            echo "::error::Unexpected release name: $tag"; exit 1
+          fi
+          echo "Latest: $tag, here: $(cat wallos/LAST_TAG)"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if [ "$tag" != "$(cat wallos/LAST_TAG)" ]; then echo "new=true" >> "$GITHUB_OUTPUT"; fi
+
+      # The image is published some minutes after the release. If it isn't there yet, tomorrow's run picks it up.
+      - name: Check that the image is out for both processor types
+        id: image
+        if: steps.latest.outputs.new == 'true'
+        env:
+          V: ${{ steps.latest.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if platforms=$(docker buildx imagetools inspect "$IMAGE:$V") \
+            && grep -q 'linux/amd64' <<< "$platforms" && grep -q 'linux/arm64' <<< "$platforms"; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::$IMAGE:$V isn't available yet"
+          fi
+
+      - name: Update the version, the image and the changelog
+        if: steps.image.outputs.ready == 'true'
+        env:
+          V: ${{ steps.latest.outputs.tag }}
+        run: |
+          set -euo pipefail
+          sed -i "s|^version:.*|version: \"$V\"|" wallos/config.yaml
+          sed -i "s|^FROM bellamy/wallos:.*|FROM bellamy/wallos:$V|" wallos/Dockerfile
+          grep -qx "version: \"$V\"" wallos/config.yaml
+          grep -qx "FROM bellamy/wallos:$V" wallos/Dockerfile
+          {
+            echo "# Wallos add-on"
+            echo
+            echo "## $V"
+            echo
+            jq -r '.body // "(No release notes on GitHub)"' /tmp/release.json
+            echo
+            echo "[View on GitHub](https://github.com/$REPO/releases/tag/v$V)"
+          } > wallos/CHANGELOG.md
+          echo "$V" > wallos/LAST_TAG
+
+      # This app changes two of Wallos's own files (see its Dockerfile), so don't offer a version that doesn't work with that.
+      - name: Test the new version
+        if: steps.image.outputs.ready == 'true'
+        run: bash .github/tests/wallos/test.sh new
+
+      - name: Commit & push
+        if: steps.image.outputs.ready == 'true'
+        env:
+          V: ${{ steps.latest.outputs.tag }}
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add wallos/config.yaml wallos/Dockerfile wallos/CHANGELOG.md wallos/LAST_TAG
+          git commit -m "chore(wallos): bump to $V"
+          git push

@@ -1,0 +1,26 @@
+name: Test Wallos
+
+permissions:
+  contents: read
+
+on:
+  push:
+    paths:
+      - 'wallos/**'
+      - '.github/tests/wallos/**'
+      - '.github/workflows/test-wallos.yml'
+  workflow_dispatch: {}
+
+jobs:
+  app:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        from: [4.3.0, 5.13.1, new]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the app under its AppArmor profile
+        run: bash .github/tests/wallos/test.sh ${{ matrix.from }}

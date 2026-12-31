@@ -11,7 +11,7 @@ A collection of custom Home Assistant add-ons (now called apps) maintained by **
 | [SinoTrack to Traccar](./sinotrack_traccar) | Shows your SinoTrack GPS tracker in [Traccar](https://www.traccar.org), live and with past trips | Manual |
 | [TitleCardMaker (Web UI)](./tcm-webui) | Makes custom title cards for the episodes in Plex, Jellyfin and Emby, with [TitleCardMaker](https://titlecardmaker.com/) | Automatic |
 | [Tracktor (Web UI)](./tracktor) | Keeps fuel, services, insurance, reminders and costs for your vehicles, with [Tracktor](https://github.com/javedh-dev/tracktor) | Automatic |
-| [Wallos (Web UI)](./wallos) | Subscription and expense tracker, using [Wallos](https://github.com/ellite/Wallos) | Automatic |
+| [Wallos (Web UI)](./wallos) | Tracks your subscriptions, what they cost and when they renew, with [Wallos](https://wallosapp.com/) | Automatic |
 
 ## Installation
 

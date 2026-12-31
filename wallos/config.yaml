@@ -1,29 +1,24 @@
 name: "Wallos (Web UI)"
 slug: "wallos"
-version: "4.3.0"
-description: "Wallos: self-hosted subscription/expense tracker (wraps bellamy/wallos Docker image)."
-url: "https://wallosapp.com/"
-changelog: "https://github.com/ellite/Wallos/releases/tag/v{version}"
+version: "6.2.1"
+description: "Track your subscriptions, see what they cost and get reminded before they renew."
+url: "https://github.com/mindogo1/personal_hass_addons/tree/main/wallos"
+stage: "stable"
+startup: "application"
+init: false
+webui: "http://[HOST]:[PORT:80]/"
+
 arch:
   - amd64
   - aarch64
-startup: "application"
-init: false
-stage: "stable"
-ingress: false
-panel_icon: "mdi:wallet"
-webui: "http://[HOST]:[PORT:80]/"
+
 ports:
   "80/tcp": 8282
 ports_description:
-  "80/tcp": "Wallos Web UI (host port editable)"
+  "80/tcp": "Wallos web page"
+
+# The same folder as before: /addon_configs/<this app> on Home Assistant
 map:
-  - type: addon_config
+  - type: app_config
     read_only: false
     path: /var/www/html/db
-options:
-  TZ: "Europe/Vilnius"
-  APP_URL: ""
-schema:
-  TZ: str
-  APP_URL: str?
