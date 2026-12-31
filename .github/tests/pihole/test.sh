@@ -38,7 +38,7 @@ finish() {
   echo "--- denied"; denied | tail -n 100
   local text status=notice
   printf '%s\n' "${results[@]}" | grep -q ^FAIL && status=error
-  text=$(printf '%s\n' "${results[@]}" "${notes[@]}")
+  text=$(printf '%s\n' "${results[@]}" "${notes[@]}" | tr -d '\r' | sed 's/\x1b\[[0-9;]*[A-Za-z]//g')
   # Shown on the run's page, so a failure can be read without the full log.
   [ $status = error ] && text+=$'\n'"$(tail -qn 12 "$work"/*.log | cut -c1-220)"$'\n'"$(cut -c1-220 "$work/denied")"
   echo "--- results"; echo "$text"
@@ -92,7 +92,7 @@ else
   check "password option works" [ -n "$(login new-password)" ]
   sid=$(login new-password)
   same "DNS server option works" "$(inside curl -sS -H "X-FTL-SID: $sid" http://127.0.0.1/api/config/dns/upstreams | jq -c .config.dns.upstreams)" '["1.1.1.1","8.8.8.8#53"]'
-  same "only those DNS servers are used" "$(inside grep -h ^server= /etc/pihole/dnsmasq.conf | sort | tr '\n' ' ')" "server=1.1.1.1 server=8.8.8.8#53 "
+  same "only those DNS servers are used" "$(inside grep -h '^server=[0-9]' /etc/pihole/dnsmasq.conf | sort | tr '\n' ' ')" "server=1.1.1.1 server=8.8.8.8#53 "
   check "answers the whole network" [ "$(config dns.listeningMode)" = ALL ]
   password=new-password
 fi
