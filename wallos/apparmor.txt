@@ -43,6 +43,8 @@ profile wallos flags=(attach_disconnected,mediate_deleted) {
   # Database and logos, and the folder where a backup is unpacked
   /var/www/html/db/{,**} rwkl,
   /var/www/html/.tmp/{,**} rwkl,
+  # The link to the logos. The start script sets its owner.
+  /var/www/html/images/uploads/logos rw,
 
   # The web server's address setting (changed when there is no IPv6), and the list of scheduled jobs
   /etc/nginx/{,**} rw,
