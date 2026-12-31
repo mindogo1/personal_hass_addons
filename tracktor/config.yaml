@@ -1,6 +1,6 @@
 name: "Tracktor (Web UI)"
 slug: "tracktor"
-version: "2.2.1"
+version: "2.2.5"
 description: "Tracktor vehicle manager, packaged as a Home Assistant add-on."
 url: "https://github.com/javedh-dev/tracktor"
 # HA’s panel shows the local CHANGELOG.md, which our workflow writes.
@@ -21,12 +21,6 @@ arch:
 
 ports:
   3000/tcp: 3000
-
-map:
-  - config:rw
-  - share:rw
-  - addons:rw
-  - media:rw
 
 options:
   body_size_limit: "50M"

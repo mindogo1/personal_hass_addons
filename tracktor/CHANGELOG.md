@@ -1,18 +1,19 @@
 # Tracktor add-on
 
-## 2.2.1
+## 2.2.5
 
-## Bugs fixed
-- Login no longer stays on the login page after "Login successful" on plain-HTTP installs (#305). 2.2.0 marked the session cookie `Secure`, so the browser dropped it.
+**Update as soon as you can.** Tracktor 2.2.2 closed a hole that let people read your data without logging in.
 
-## Upgrade notes
-- **If you serve Tracktor over HTTPS**, set `HTTP_MODE=https` so the session cookie is marked `Secure`. It is no longer inferred from the request URL.
+### Changes to this app
+- It now runs the official Tracktor image at exactly the version shown. Before, it was built from Tracktor's unfinished development code, and an update could leave the old code running.
+- Your vehicles, files and login stay as they are. On the first start the database is also copied to `tracktor.db.before-official-image`.
+- The app can no longer reach your Home Assistant configuration, other apps' folders, share or media.
+- Notification services can now be set up. They need a secret key, which the app makes by itself.
 
-**Full changelog:** https://github.com/javedh-dev/tracktor/compare/2.2.0...2.2.1
+### Changes in Tracktor since 2.2.1
+- 2.2.2: encoded or language-prefixed addresses could reach the data without logging in; a vehicle's page data could be read without logging in.
+- 2.2.3: safer notification services, and changing your password logs out your other sessions. Webhook and Gotify addresses no longer follow redirects.
+- 2.2.4: the "Add vehicle" form fits on phones, and the dashboard shows your chosen fuel units.
+- 2.2.5: security update of a dependency.
 
----
-**Don't want to self-host?** Run this version on managed hosting (a share of the revenue supports Tracktor):
-
-[![Deploy on Werkstatt](https://werkstatt.site/button.svg)](https://tracktor.werkstatt.site/?ref=tracktor)
-
-[View on GitHub](https://github.com/javedh-dev/tracktor/releases/tag/2.2.1)
+[View on GitHub](https://github.com/javedh-dev/tracktor/releases)
