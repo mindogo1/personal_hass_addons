@@ -1,6 +1,6 @@
 name: "Tracktor (Web UI)"
 slug: "tracktor"
-version: "2.2.5.2"
+version: "2.3.0"
 description: "Keep fuel, services, insurance, reminders and costs for all your vehicles in one place."
 url: "https://github.com/mindogo1/personal_hass_addons/tree/main/tracktor"
 startup: services

@@ -1,30 +1,26 @@
 # Tracktor add-on
 
-## 2.2.5.2
+## 2.3.0
 
-- A custom AppArmor profile now lets the app write only its own data and temporary files. This also raises its security rating.
-- New description, introduction and setup steps.
-- Tracktor itself and your data haven't changed.
+## New
+- Maintenance task catalogue: define tasks once, assign them to vehicles, link service history, and schedule by date, odometer or whichever comes first (#289). Thanks @tobiaswaelde.
+- Optional expected mileage per vehicle, shown as a dashed reference line in Mileage Overview (#287). Thanks @Goldloli.
+- Previews for HEIC and HEIF images (#213). Thanks @tobiaswaelde.
+- "Add Fuel Log" quick action in the navbar (#295). Thanks @tobiaswaelde.
 
-## 2.2.5.1
+## Bugs fixed
+- The navbar stays visible while scrolling (#294). Thanks @tobiaswaelde.
+- The sidebar no longer scrolls horizontally (#293). Thanks @tobiaswaelde.
 
-- **Open Web UI** now opens Tracktor directly, instead of showing "404: Not Found". Tracktor can't run inside Home Assistant's own page, so its sidebar entry is gone.
-- The button needs a port. If the one under **Configuration → Network** is empty, enter a free port, for example 3339, and save.
+## Upgrade notes
+- **This release migrates the database.** Back up your data before upgrading.
 
-## 2.2.5
+**Full changelog:** https://github.com/javedh-dev/tracktor/compare/2.2.5...2.3.0
 
-**Update as soon as you can.** Tracktor 2.2.2 closed a hole that let people read your data without logging in.
+---
+**Don't want to self-host?** Run this version on managed hosting (a share of the revenue supports Tracktor):
 
-### Changes to this app
-- It now runs the official Tracktor image at exactly the version shown. Before, it was built from Tracktor's unfinished development code, and an update could leave the old code running.
-- Your vehicles, files and login stay as they are. On the first start the database is also copied to `tracktor.db.before-official-image`.
-- The app can no longer reach your Home Assistant configuration, other apps' folders, share or media.
-- Notification services can now be set up. They need a secret key, which the app makes by itself.
+[![Deploy on Werkstatt](https://werkstatt.site/button.svg)](https://tracktor.werkstatt.site/?ref=tracktor)
 
-### Changes in Tracktor since 2.2.1
-- 2.2.2: encoded or language-prefixed addresses could reach the data without logging in; a vehicle's page data could be read without logging in.
-- 2.2.3: safer notification services, and changing your password logs out your other sessions. Webhook and Gotify addresses no longer follow redirects.
-- 2.2.4: the "Add vehicle" form fits on phones, and the dashboard shows your chosen fuel units.
-- 2.2.5: security update of a dependency.
 
-[View on GitHub](https://github.com/javedh-dev/tracktor/releases)
+[View on GitHub](https://github.com/javedh-dev/tracktor/releases/tag/2.3.0)
