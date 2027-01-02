@@ -1,4 +1,4 @@
-FROM bellamy/wallos:6.2.1
+FROM bellamy/wallos:6.4.0
 
 # Home Assistant's folder for this app is Wallos's "db" folder, so keep the logos in there too.
 # Nothing in that folder may be opened from the web by its own address.

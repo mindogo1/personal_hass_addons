@@ -1,6 +1,6 @@
 name: "Wallos (Web UI)"
 slug: "wallos"
-version: "6.2.1"
+version: "6.4.0"
 description: "Track your subscriptions, see what they cost and get reminded before they renew."
 url: "https://github.com/mindogo1/personal_hass_addons/tree/main/wallos"
 stage: "stable"
